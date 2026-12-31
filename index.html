@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#080d1b">
+  <meta name="theme-color" content="#101318">
 
   <meta name="description" content="Keytime AI brings your work, information and everyday life together with one intelligent assistant. Meet Levi.">
   <meta name="robots" content="index, follow">
@@ -34,7 +34,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <!-- Brand and styles -->
-  <link rel="icon" type="image/webp" href="keytime-mark.webp">
+  <link rel="icon" type="image/webp" href="keytime-logo-approved.webp">
   <link rel="stylesheet" href="styles.css">
 
   <!-- Keytime AI Organisation Structured Data -->
@@ -45,7 +45,7 @@
     "name": "Keytime AI",
     "legalName": "KEYTIME AI LIMITED",
     "url": "https://keytimeai.com/",
-    "logo": "https://keytimeai.com/keytime-mark.webp",
+    "logo": "https://keytimeai.com/keytime-logo-approved.webp",
     "email": "hello@keytimeai.com",
     "description": "Keytime AI is building an intelligent platform to bring work, information and everyday life together.",
     "sameAs": [
@@ -62,7 +62,7 @@
 <body>
   <header class="site-header">
     <a class="brand" href="#home" aria-label="Keytime AI home">
-      <img src="keytime-mark.webp" alt="" class="brand-mark" width="512" height="512">
+      <img src="keytime-logo-approved.webp" alt="" class="brand-mark" width="512" height="512">
       <span>KEYTIME<span class="brand-ai"> AI</span></span>
     </a>
 
@@ -75,7 +75,7 @@
       <a href="#levi">Meet Levi</a>
       <a href="#business">For Business</a>
       <a href="#about">Our Vision</a>
-      <a class="nav-cta" href="#early-access">Get in touch <span>↗</span></a>
+      <a class="nav-cta" href="#early-access">Join the waitlist <span>↗</span></a>
     </nav>
   </header>
 
@@ -326,20 +326,24 @@
     <section class="closing-section section-pad" id="early-access">
       <div class="closing-glow"></div>
 
-      <div class="section-label">07 / THE JOURNEY STARTS HERE</div>
+      <div class="section-label">07 / EARLY ACCESS</div>
 
-      <h2>Your time matters.<br><span>Let's make more of it.</span></h2>
-      <p>Keytime AI is taking shape. Get in touch to follow the journey and learn more about what we're building.</p>
+      <h2>Be there from<br><span>the beginning.</span></h2>
+      <p>Keytime AI is in development. Join the waitlist for launch updates and early-access announcements.</p>
 
-      <a class="button button-primary" href="mailto:hello@keytimeai.com?subject=Keytime%20AI%20enquiry">Connect with Keytime <span>↗</span></a>
-
-      <div class="closing-mark">K</div>
+      <form class="waitlist-form" id="waitlist-form" novalidate>
+        <label class="sr-only" for="waitlist-email">Email address</label>
+        <input id="waitlist-email" name="email" type="email" autocomplete="email" placeholder="Enter your email address" required maxlength="254">
+        <button class="button button-primary" type="submit">Join the waitlist <span>↗</span></button>
+        <p class="waitlist-consent">By joining, you agree that Keytime AI may use your email to send waitlist and launch updates. You can request removal at any time. See our <a href="privacy.html">Privacy Policy</a>.</p>
+        <p class="waitlist-status" id="waitlist-status" role="status" aria-live="polite"></p>
+      </form>
     </section>
   </main>
 
   <footer class="site-footer">
     <a class="brand footer-brand" href="#home">
-      <img src="keytime-mark.webp" alt="" class="brand-mark" width="512" height="512">
+      <img src="keytime-logo-approved.webp" alt="" class="brand-mark" width="512" height="512">
       <span>KEYTIME<span class="brand-ai"> AI</span></span>
     </a>
 
