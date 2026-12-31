@@ -1,8 +1,21 @@
+# Exclude repository, build tooling and Worker source from static assets
 .git
+.git/**
 .wrangler
+.wrangler/**
+node_modules
+node_modules/**
 functions/
+functions/**
 migrations/
+migrations/**
 worker.js
 wrangler.jsonc
+package.json
+bun.lock
+bun.lockb
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
 README.md
 .assetsignore
