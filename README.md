@@ -15,14 +15,14 @@ Do not reintroduce superseded red or royal-blue branding. The approved logo artw
 
 ## Waitlist setup
 
-The website uses a Cloudflare Pages Function at `/api/waitlist` and a Cloudflare D1 database binding named `WAITLIST_DB`.
+The website runs as a Cloudflare Worker with static assets and a Worker API route at `/api/waitlist`. The D1 binding is named `WAITLIST_DB`.
 
 Before enabling the form in a deployment:
 
 1. Create a D1 database named `keytime-ai-waitlist` in the Cloudflare account.
 2. Apply `migrations/0001_waitlist.sql` to that database.
-3. Add a D1 binding named `WAITLIST_DB` to the Pages project, targeting the new database, for both preview and production environments.
-4. Deploy the Pages project with the `functions/` directory included.
+3. The Wrangler configuration defines `WAITLIST_DB` for production and Worker Previews. The Preview currently points to the same D1 database, so use only synthetic test addresses until a separate staging database is configured.
+4. Apply the migration with `npx wrangler d1 migrations apply keytime-ai-waitlist --remote` from the repository root, using an authenticated Wrangler session.
 5. Submit a test address and verify the database row, duplicate response, validation response and rate limit.
 6. Confirm the published Privacy Policy and retention/removal workflow before collecting real visitor data.
 
@@ -30,7 +30,7 @@ The API returns a clear unavailable response until the D1 binding exists. It doe
 
 ## Deployment safety
 
-Changes are being prepared on `website-redesign-waitlist`. Do not merge into `main` or deploy to the live domain until the approved logo asset is present, the D1 binding is configured, and the preview has been reviewed.
+Changes are being prepared on `website-redesign-waitlist`. Do not merge into `main` or deploy to the live domain until the preview has been reviewed and the waitlist has passed its runtime checks.
 
 
 ## Worker preview deployment
