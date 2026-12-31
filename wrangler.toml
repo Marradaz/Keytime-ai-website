@@ -1,9 +1,0 @@
-name = "keytime-ai-website"
-compatibility_date = "2026-12-01"
-pages_build_output_dir = "."
-
-[[d1_databases]]
-binding = "WAITLIST_DB"
-database_name = "keytime-ai-waitlist"
-database_id = "CONFIGURE_AFTER_CREATING_D1_DATABASE"
-migrations_dir = "migrations"
