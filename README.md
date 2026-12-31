@@ -31,3 +31,8 @@ The API returns a clear unavailable response until the D1 binding exists. It doe
 ## Deployment safety
 
 Changes are being prepared on `website-redesign-waitlist`. Do not merge into `main` or deploy to the live domain until the approved logo asset is present, the D1 binding is configured, and the preview has been reviewed.
+
+
+## Worker preview deployment
+
+This branch uses `worker.js` with Wrangler's static-assets binding and the `WAITLIST_DB` D1 binding. Preview deployments should be triggered by a branch push through Cloudflare Workers Builds; do not use the manual static-assets uploader. Apply the D1 migration before testing `/api/waitlist`.
