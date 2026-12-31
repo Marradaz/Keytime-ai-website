@@ -11,7 +11,7 @@ Use only the four approved brand colours:
 - Pure White: `#FFFFFF`
 - Electric Sky Blue: `#19BFFF`
 
-Do not reintroduce superseded red or royal-blue branding. The approved logo artwork is referenced as `keytime-logo-approved.webp`; that binary asset must be added from the exact user-supplied artwork before preview or release.
+Do not reintroduce superseded red or royal-blue branding. The approved logo artwork is referenced as `keytime-logo-approved.png`; that binary asset must be added from the exact user-supplied artwork before preview or release.
 
 ## Waitlist setup
 
