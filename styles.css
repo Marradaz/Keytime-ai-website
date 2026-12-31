@@ -1056,3 +1056,36 @@ button {
 .waitlist-consent a{color:#19BFFF;text-decoration:underline}.waitlist-status{min-height:1.5em}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:600px){.waitlist-form{grid-template-columns:1fr}.waitlist-form .button{width:100%}}
+
+
+/* Brand-aligned Levi and product preview visuals */
+.levi-visual{width:min(100%,430px);aspect-ratio:1.5;position:relative;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 52%,rgba(25,191,255,.2),transparent 55%);isolation:isolate}
+.levi-visual:before{content:"";position:absolute;width:68%;aspect-ratio:1;border:1px solid rgba(25,191,255,.34);border-radius:50%;box-shadow:0 0 65px rgba(25,191,255,.18),inset 0 0 55px rgba(25,191,255,.08)}
+.levi-visual-core{position:absolute;width:38%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 32% 28%,#FFFFFF 0,#19BFFF 14%,#126b9c 48%,#101318 75%);box-shadow:0 0 28px rgba(25,191,255,.65),0 0 100px rgba(25,191,255,.25);z-index:2}
+.levi-visual-ring{position:absolute;width:82%;height:42%;border:2px solid rgba(25,191,255,.8);border-radius:50%;transform:rotate(-19deg);box-shadow:0 0 18px rgba(25,191,255,.45);z-index:3}
+.levi-visual-wave{position:absolute;width:110%;height:32%;border-top:1px solid rgba(255,255,255,.6);border-radius:50%;transform:rotate(14deg);filter:drop-shadow(0 0 9px #19BFFF);z-index:4}
+.levi-visual-secondary{width:100%;max-width:410px}
+.onboarding-preview{padding:18px;border:1px solid var(--line);background:linear-gradient(145deg,#101318,#171d26);box-shadow:0 25px 70px rgba(0,0,0,.3)}
+.preview-window{overflow:hidden;border:1px solid rgba(133,139,149,.25);background:#101318}
+.preview-top{height:45px;display:flex;align-items:center;gap:7px;padding:0 16px;border-bottom:1px solid var(--line)}
+.preview-top>span{width:7px;height:7px;border-radius:50%;background:#858B95}
+.preview-top>span:first-child{background:#19BFFF}
+.preview-top b{margin-left:auto;font-size:9px;letter-spacing:2px;color:#FFFFFF}
+.preview-content{min-height:300px;display:grid;grid-template-columns:170px 1fr}
+.preview-content aside{display:flex;flex-direction:column;gap:18px;padding:24px 16px;border-right:1px solid var(--line);font-size:11px;color:#858B95}
+.preview-content aside strong{font:800 14px var(--heading);color:#FFFFFF;margin-bottom:10px}
+.preview-content aside .preview-active{color:#19BFFF}
+.preview-main{padding:32px 30px}
+.preview-kicker,.preview-cards small{font-size:9px;letter-spacing:1.7px;color:#19BFFF;font-weight:700}
+.preview-main h3{font:800 clamp(22px,3vw,34px) var(--heading);margin:12px 0 7px;color:#FFFFFF}
+.preview-main>p,.preview-cards p{font-size:12px;color:#858B95}
+.preview-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0}
+.preview-cards>div{padding:16px;border:1px solid var(--line);background:#151a22}
+.preview-cards strong{display:block;margin:8px 0 5px;font:700 15px var(--heading);color:#FFFFFF}
+.preview-assistant{display:flex;align-items:center;gap:12px;padding:13px 15px;border:1px solid rgba(25,191,255,.25);background:rgba(25,191,255,.06)}
+.preview-pulse{width:9px;height:9px;border-radius:50%;background:#19BFFF;box-shadow:0 0 14px #19BFFF}
+.preview-assistant b,.preview-assistant small{display:block}
+.preview-assistant b{font:700 13px var(--heading);color:#FFFFFF}
+.preview-assistant small,.preview-live{font-size:9px;color:#858B95}
+.preview-live{margin-left:auto;letter-spacing:1px}
+@media(max-width:600px){.preview-content{grid-template-columns:1fr}.preview-content aside{display:none}.preview-main{padding:22px 16px}.preview-cards{grid-template-columns:1fr}.preview-live{display:none}.levi-visual{max-width:340px;margin:auto}}
