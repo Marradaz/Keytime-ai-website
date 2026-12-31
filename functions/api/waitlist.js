@@ -18,14 +18,17 @@ export async function onRequestPost({ request, env }) {
   const ip = request.headers.get("CF-Connecting-IP") || "";
   const windowStart = new Date(Date.now() - 60 * 60 * 1000).toISOString();
   const recent = await env.WAITLIST_DB.prepare(
-    "SELECT COUNT(*) AS total FROM waitlist_signups WHERE ip_hash = ? AND created_at >= ?"
+    "SELECT COUNT(*) AS total FROM waitlist_attempts WHERE ip_hash = ? AND created_at >= ?"
   ).bind(await hashIp(ip), windowStart).first();
   if ((recent?.total || 0) >= 5) return json({ message: "Too many attempts. Please try again later." }, 429);
   const now = new Date().toISOString();
+  const ipHash = await hashIp(ip);
+  await env.WAITLIST_DB.prepare("DELETE FROM waitlist_attempts WHERE created_at < datetime('now', '-1 day')").run();
+  await env.WAITLIST_DB.prepare("INSERT INTO waitlist_attempts (ip_hash, created_at) VALUES (?, ?)").bind(ipHash, now).run();
   try {
     await env.WAITLIST_DB.prepare(
-      "INSERT INTO waitlist_signups (email, ip_hash, created_at, status) VALUES (?, ?, ?, 'active')"
-    ).bind(email, await hashIp(ip), now).run();
+      "INSERT INTO waitlist_signups (email, created_at, status) VALUES (?, ?, 'active')"
+    ).bind(email, now).run();
   } catch (error) {
     if (String(error?.message || "").toLowerCase().includes("unique")) {
       return json({ message: "This email is already on the waitlist. Thank you!" }, 200);
