@@ -8,6 +8,10 @@ export default { async fetch(request,env) {
   if(url.pathname==="/api/referral-access/request") return request.method==="POST" ? requestReferralAccess(request,env,url) : json({message:"Method not allowed."},405);
   if(url.pathname==="/api/referral-access/verify") return request.method==="POST" ? verifyReferralAccess(request,env,url) : json({message:"Method not allowed."},405);
   if(url.pathname==="/api/referral-stats") return request.method==="GET" ? referralStats(request,env,url) : json({message:"Method not allowed."},405);
+  if(url.pathname==="/api/admin/access/request") return request.method==="POST" ? requestAdminAccess(request,env,url) : json({message:"Method not allowed."},405);
+  if(url.pathname==="/api/admin/access/verify") return request.method==="POST" ? verifyAdminAccess(request,env,url) : json({message:"Method not allowed."},405);
+  if(url.pathname==="/api/admin/overview") return request.method==="GET" ? adminOverview(request,env,url) : json({message:"Method not allowed."},405);
+  if(url.pathname==="/api/admin/logout") return request.method==="POST" ? logoutAdmin(request,env,url) : json({message:"Method not allowed."},405);
   return env.ASSETS.fetch(request);
 }};
 function sameOrigin(request,url){const origin=request.headers.get("Origin");return !origin||url.origin===origin;}
@@ -170,4 +174,79 @@ async function referralStats(request,env,url){
     env.WAITLIST_DB.prepare("SELECT COUNT(*) AS total FROM waitlist_signups WHERE referred_by=? AND status='active'").bind(row.referral_code).first()
   ]);
   return json({visits:visits?.total||0,successfulReferrals:referrals?.total||0,conversionRate:(visits?.total||0)?Math.round((referrals?.total||0)/(visits.total)*10000)/100:0});
+}
+
+const ADMIN_EMAIL="hello@keytimeai.com";
+const ADMIN_OTP_TTL_MS=10*60*1000;
+const ADMIN_SESSION_TTL_MS=30*60*1000;
+async function requestAdminAccess(request,env,url){
+  if(!sameOrigin(request,url))return json({message:"Request origin not allowed."},403);
+  if(!env.WAITLIST_DB||!env.BREVO_API_KEY||!env.BREVO_SENDER_EMAIL)return json({message:"Administrator verification is temporarily unavailable."},503);
+  const ip=request.headers.get("CF-Connecting-IP")||"unknown",ipHash=await hash(ip);
+  const since=new Date(Date.now()-3600000).toISOString();
+  const count=await env.WAITLIST_DB.prepare("SELECT COUNT(*) AS n FROM admin_access_codes WHERE ip_hash=? AND created_at>=?").bind(ipHash,since).first();
+  if((count?.n||0)>=3)return json({message:"Too many administrator code requests. Please try again later."},429);
+  const bytes=crypto.getRandomValues(new Uint8Array(4));
+  const otp=String((((bytes[0]<<24)|(bytes[1]<<16)|(bytes[2]<<8)|bytes[3])>>>0)%1000000).padStart(6,"0");
+  const now=new Date(),created=now.toISOString(),expires=new Date(now.getTime()+ADMIN_OTP_TTL_MS).toISOString();
+  const otpHash=await hash(env.BREVO_API_KEY+":admin:"+otp);
+  await env.WAITLIST_DB.prepare("UPDATE admin_access_codes SET used_at=? WHERE used_at IS NULL").bind(created).run();
+  await env.WAITLIST_DB.prepare("INSERT INTO admin_access_codes(otp_hash,ip_hash,created_at,expires_at,attempts) VALUES(?,?,?,?,0)").bind(otpHash,ipHash,created,expires).run();
+  const html="<div style='font-family:Arial,sans-serif;color:#101318'><h2>Keytime AI administrator access</h2><p>Your administrator verification code is:</p><p style='font-size:30px;font-weight:bold;letter-spacing:7px'>"+otp+"</p><p>This code expires in 10 minutes. If you did not request administrator access, ignore this email.</p></div>";
+  const sent=await sendBrevoMessage(env,ADMIN_EMAIL,"Keytime AI administrator verification code",html,"Your Keytime AI administrator verification code is "+otp+". It expires in 10 minutes.");
+  if(!sent){
+    await env.WAITLIST_DB.prepare("UPDATE admin_access_codes SET used_at=?,attempts=5 WHERE otp_hash=? AND used_at IS NULL").bind(new Date().toISOString(),otpHash).run();
+    return json({message:"We couldn't send the administrator code. Please try again later."},503);
+  }
+  return json({message:"A verification code has been sent to the authorised company email address."});
+}
+async function verifyAdminAccess(request,env,url){
+  if(!sameOrigin(request,url))return json({message:"Request origin not allowed."},403);
+  if(!env.WAITLIST_DB||!env.BREVO_API_KEY)return json({message:"Administrator verification is unavailable."},503);
+  let body;try{body=await request.json();}catch{return json({message:"Invalid request."},400);}
+  const otp=typeof body?.code==="string"?body.code.trim():"";
+  if(!/^[0-9]{6}$/.test(otp))return json({message:"Enter the six-digit code sent to the administrator email."},400);
+  const otpHash=await hash(env.BREVO_API_KEY+":admin:"+otp),now=new Date().toISOString();
+  const record=await env.WAITLIST_DB.prepare("SELECT id FROM admin_access_codes WHERE otp_hash=? AND used_at IS NULL AND expires_at>? AND attempts<5 ORDER BY id DESC LIMIT 1").bind(otpHash,now).first();
+  if(!record){
+    await env.WAITLIST_DB.prepare("UPDATE admin_access_codes SET attempts=attempts+1 WHERE used_at IS NULL AND expires_at>?").bind(now).run();
+    return json({message:"That administrator code is invalid or expired. Request a new code."},400);
+  }
+  await env.WAITLIST_DB.prepare("UPDATE admin_access_codes SET used_at=?,attempts=attempts+1 WHERE id=?").bind(now,record.id).run();
+  const raw=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join("");
+  const tokenHash=await hash(raw),expires=new Date(Date.now()+ADMIN_SESSION_TTL_MS).toISOString();
+  await env.WAITLIST_DB.prepare("INSERT INTO admin_access_sessions(token_hash,created_at,expires_at) VALUES(?,?,?)").bind(tokenHash,now,expires).run();
+  return new Response(JSON.stringify({ok:true,message:"Administrator access verified."}),{status:200,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","Set-Cookie":"kt_admin_session="+encodeURIComponent(raw)+"; Path=/api/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=1800"}});
+}
+async function requireAdmin(request,env){
+  const token=cookieValue(request,"kt_admin_session");
+  if(!token||!env.WAITLIST_DB)return false;
+  const tokenHash=await hash(token),now=new Date().toISOString();
+  const session=await env.WAITLIST_DB.prepare("SELECT id FROM admin_access_sessions WHERE token_hash=? AND expires_at>?").bind(tokenHash,now).first();
+  return session||false;
+}
+async function adminOverview(request,env,url){
+  if(!sameOrigin(request,url))return json({message:"Request origin not allowed."},403);
+  if(!await requireAdmin(request,env))return json({message:"Administrator session expired. Verify your email again."},401);
+  const now=new Date(),today=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())).toISOString();
+  const week=new Date(now.getTime()-7*86400000).toISOString(),day=new Date(now.getTime()-86400000).toISOString();
+  const [total,todayCount,weekCount,visits,referrals,direct,attempts,top,recent]=await Promise.all([
+    env.WAITLIST_DB.prepare("SELECT COUNT(*) AS n FROM waitlist_signups WHERE status='active'").first(),
+    env.WAITLIST_DB.prepare("SELECT COUNT(*) AS n FROM waitlist_signups WHERE status='active' AND created_at>=?").bind(today).first(),
+    env.WAITLIST_DB.prepare("SELECT COUNT(*) AS n FROM waitlist_signups WHERE status='active' AND created_at>=?").bind(week).first(),
+    env.WAITLIST_DB.prepare("SELECT COUNT(*) AS n FROM waitlist_referral_visits").first(),
+    env.WAITLIST_DB.prepare("SELECT COUNT(*) AS n FROM waitlist_signups WHERE status='active' AND referred_by IS NOT NULL").first(),
+    env.WAITLIST_DB.prepare("SELECT COUNT(*) AS n FROM waitlist_signups WHERE status='active' AND referred_by IS NULL").first(),
+    env.WAITLIST_DB.prepare("SELECT COUNT(*) AS n FROM waitlist_attempts WHERE created_at>=?").bind(day).first(),
+    env.WAITLIST_DB.prepare("SELECT s.email,s.referral_code,(SELECT COUNT(*) FROM waitlist_referral_visits v WHERE v.referral_code=s.referral_code) AS visits,(SELECT COUNT(*) FROM waitlist_signups r WHERE r.referred_by=s.referral_code AND r.status='active') AS referrals FROM waitlist_signups s WHERE s.status='active' AND s.referral_code IS NOT NULL ORDER BY referrals DESC,visits DESC LIMIT 10").all(),
+    env.WAITLIST_DB.prepare("SELECT email,created_at,referred_by,status FROM waitlist_signups ORDER BY created_at DESC LIMIT 20").all()
+  ]);
+  const totalVisits=visits?.n||0,totalReferrals=referrals?.n||0;
+  return json({totalMembers:total?.n||0,todaySignups:todayCount?.n||0,weekSignups:weekCount?.n||0,totalVisits,successfulReferrals:totalReferrals,conversionRate:totalVisits?Math.round(totalReferrals/totalVisits*10000)/100:0,directSignups:direct?.n||0,signupAttempts24h:attempts?.n||0,topReferrers:(top?.results||[]).map(x=>({email:x.email,referralCode:x.referral_code,visits:x.visits||0,referrals:x.referrals||0,conversionRate:x.visits?Math.round(x.referrals/x.visits*10000)/100:0})),recentSignups:(recent?.results||[]).map(x=>({email:x.email,createdAt:x.created_at,referredBy:x.referred_by,status:x.status}))});
+}
+async function logoutAdmin(request,env,url){
+  if(!sameOrigin(request,url))return json({message:"Request origin not allowed."},403);
+  const token=cookieValue(request,"kt_admin_session");
+  if(token&&env.WAITLIST_DB)await env.WAITLIST_DB.prepare("DELETE FROM admin_access_sessions WHERE token_hash=?").bind(await hash(token)).run();
+  return new Response(JSON.stringify({ok:true}),{status:200,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","Set-Cookie":"kt_admin_session=; Path=/api/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=0"}});
 }
