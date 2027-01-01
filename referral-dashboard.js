@@ -17,7 +17,7 @@ requestForm.addEventListener("submit",async event=>{
   try{
     const data=await postJson("/api/referral-access/request",{email:emailInput.value.trim()});
     status.textContent=data.message||"If eligible, a code has been sent.";
-    verifyForm.hidden=false;codeInput.focus();
+    requestForm.hidden=true;verifyForm.hidden=false;codeInput.focus();
   }catch(error){status.textContent=error.message;}
   finally{button.disabled=false;}
 });
@@ -33,8 +33,7 @@ verifyForm.addEventListener("submit",async event=>{
     document.getElementById("stat-visits").textContent=Number(data.visits||0).toLocaleString();
     document.getElementById("stat-referrals").textContent=Number(data.successfulReferrals||0).toLocaleString();
     document.getElementById("stat-conversion").textContent=Number(data.conversionRate||0).toFixed(2)+"%";
-    results.hidden=false;status.textContent="Email verified. Your statistics are below.";
-    verifyForm.hidden=true;requestForm.querySelector("button").disabled=true;
+    results.hidden=false;document.getElementById("dashboard-access-card").hidden=true;
   }catch(error){status.textContent=error.message;}
   finally{button.disabled=false;}
 });
