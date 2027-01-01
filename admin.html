@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101318"><meta name="robots" content="noindex,nofollow">
+<title>Keytime AI | Administrator</title><link rel="icon" type="image/webp" href="keytime-logo-approved.webp">
+<link rel="stylesheet" href="styles.css">
+<style>
+.admin-shell{min-height:100vh;padding:120px 7% 80px;background:#101318;color:#fff}.admin-wrap{max-width:1120px;margin:auto}
+.admin-wrap h1{font:800 clamp(34px,5vw,52px) var(--heading);margin:12px 0}.admin-wrap p{color:#858B95}
+.admin-card{margin-top:26px;padding:26px;border:1px solid rgba(25,191,255,.3);background:rgba(25,191,255,.045);border-radius:5px}
+.admin-form{display:grid;gap:12px;max-width:460px;margin-top:20px}.admin-form label{font-size:12px;color:#858B95}
+.admin-form input{width:100%;min-height:50px;padding:0 14px;border:1px solid #858B95;border-radius:3px;background:#101318;color:#fff;font:inherit}
+.admin-form button{min-height:48px;cursor:pointer}.admin-form[hidden],#admin-data[hidden]{display:none!important}
+.admin-status{min-height:1.5em;margin-top:14px;font-size:13px}
+.admin-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}
+.admin-stat{padding:20px;border:1px solid rgba(133,139,149,.2);background:#101318;min-width:0}
+.admin-stat strong{display:block;font:800 28px var(--heading);color:#19BFFF;margin-bottom:5px;overflow-wrap:anywhere}.admin-stat span{font-size:11px;color:#858B95}
+.admin-table-wrap{overflow-x:auto;margin-top:18px}table{width:100%;border-collapse:collapse;min-width:620px;text-align:left;font-size:13px}th,td{padding:13px 12px;border-bottom:1px solid rgba(133,139,149,.2)}th{color:#19BFFF;font-size:11px;letter-spacing:.7px;text-transform:uppercase}td{color:#fff}td.muted{color:#858B95}
+.admin-section-title{margin-top:28px;font:700 21px var(--heading)}.admin-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:20px}
+.admin-note{font-size:12px;margin-top:15px;color:#858B95}
+@media(max-width:850px){.admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.admin-shell{padding:100px 5% 55px}.admin-card{padding:18px}.admin-grid{grid-template-columns:1fr 1fr}.admin-stat{padding:14px}.admin-stat strong{font-size:23px}}
+</style></head>
+<body>
+<header class="site-header"><a class="brand" href="/" aria-label="Keytime AI home"><img src="keytime-logo-approved.webp" alt="Keytime AI logo" class="brand-mark" width="512" height="512"><span class="brand-name">KEYTIME AI</span></a><a class="nav-cta" href="/">Back to website</a></header>
+<main class="admin-shell"><div class="admin-wrap">
+<div class="section-label">KEYTIME AI / PRIVATE ADMINISTRATION</div><h1>Referral control centre.</h1><p>Restricted administrator access. A one-time verification code will be sent to the authorised company email address.</p>
+<section id="admin-access" class="admin-card" aria-labelledby="admin-access-title"><h2 id="admin-access-title">Administrator verification</h2>
+<form id="admin-request-form" class="admin-form"><button class="button button-primary" type="submit">Send administrator code</button></form>
+<form id="admin-verify-form" class="admin-form" hidden><label for="admin-code">Six-digit verification code</label><input id="admin-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="000000"><button class="button button-primary" type="submit">Verify administrator access</button></form>
+<p id="admin-status" class="admin-status" role="status" aria-live="polite"></p></section>
+<section id="admin-data" class="admin-card" hidden><h2>Programme overview</h2><p>Live figures from the waitlist and referral database.</p>
+<div class="admin-grid">
+<div class="admin-stat"><strong id="a-total">—</strong><span>Total active waitlist members</span></div>
+<div class="admin-stat"><strong id="a-today">—</strong><span>New signups today</span></div>
+<div class="admin-stat"><strong id="a-week">—</strong><span>New signups in 7 days</span></div>
+<div class="admin-stat"><strong id="a-visits">—</strong><span>Recorded referral visits</span></div>
+<div class="admin-stat"><strong id="a-referrals">—</strong><span>Successful referrals</span></div>
+<div class="admin-stat"><strong id="a-rate">—</strong><span>Overall visit-to-signup rate</span></div>
+<div class="admin-stat"><strong id="a-unreferred">—</strong><span>Direct / unattributed signups</span></div>
+<div class="admin-stat"><strong id="a-attempts">—</strong><span>Recorded signup attempts (24h)</span></div>
+</div>
+<h3 class="admin-section-title">Top referrers</h3><div class="admin-table-wrap"><table><thead><tr><th>Rank</th><th>Member email</th><th>Referral code</th><th>Visits</th><th>Successful referrals</th><th>Conversion</th></tr></thead><tbody id="admin-top-referrers"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody></table></div>
+<h3 class="admin-section-title">Recent waitlist registrations</h3><div class="admin-table-wrap"><table><thead><tr><th>Email</th><th>Joined</th><th>Referral source</th><th>Status</th></tr></thead><tbody id="admin-recent-signups"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody></table></div>
+<p class="admin-note">Email delivery acceptance is not currently stored as a per-message audit record. Signup attempts are aggregate request counts, not confirmed abuse events. Referral visits are total recorded visits, not unique visitors.</p>
+<div class="admin-actions"><button id="admin-refresh" class="button button-quiet" type="button">Refresh statistics</button><button id="admin-logout" class="button button-quiet" type="button">Sign out</button></div>
+</section>
+</div></main><script src="admin.js" defer></script></body></html>

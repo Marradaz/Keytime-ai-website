@@ -65,6 +65,7 @@
       <img src="keytime-logo-approved.webp" alt="Approved Keytime AI orbital K logo" class="brand-mark" width="512" height="512">
       <span class="brand-name">KEYTIME AI</span>
     </a>
+    <a class="referral-access" href="/referrals.html">Referral dashboard</a>
     <button class="menu-toggle" aria-label="Open navigation" aria-expanded="false">
       <span></span><span></span>
     </button>
@@ -305,6 +306,15 @@
         <button class="button button-primary" type="submit">Join the waitlist <span>↗</span></button>
         <p class="waitlist-consent">By joining, you agree that Keytime AI may use your email to send waitlist and launch updates. You can request removal at any time. See our <a href="privacy.html">Privacy Policy</a>.</p>
         <p class="waitlist-status" id="waitlist-status" role="status" aria-live="polite"></p>
+        <div class="referral-panel" id="referral-panel" hidden>
+          <h3>Your personal referral link</h3>
+          <p>Share this link with friends. Each new person who joins through it will be credited to your referral record.</p>
+          <div class="referral-share-row">
+            <input id="referral-link" type="text" readonly aria-label="Your personal referral link">
+            <button class="button button-quiet" id="referral-copy" type="button">Copy link</button>
+          </div>
+          <div class="referral-share-actions" aria-label="Share your referral link"><button class="button button-quiet" id="referral-whatsapp" type="button">WhatsApp</button><button class="button button-quiet" id="referral-facebook" type="button">Facebook</button><button class="button button-quiet" id="referral-x" type="button">X</button><button class="button button-quiet" id="referral-native" type="button">More apps</button><button class="button button-quiet" id="referral-email" type="button">Email</button></div><p class="referral-note">Keep this email safe. Your referral link is sent to your inbox; Keytime AI does not provide a separate link-retrieval service.</p><p><a class="text-link" href="/referrals.html">View referral statistics ↗</a></p>
+        </div>
       </form>
     </section>
   </main>
@@ -328,6 +338,7 @@
       <span>Built with purpose.</span>
     </div>
 
+    <div class="admin-access-separate"><a href="/admin.html">Company administration</a></div>
     <p class="development-note">Keytime AI is in development. Product features and availability may change.</p>
   </footer>
 

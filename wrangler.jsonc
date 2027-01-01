@@ -3,12 +3,17 @@
   "name": "keytime-ai-website",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
+  "keep_vars": true,
+  "secrets": {
+    "required": ["BREVO_API_KEY"]
+  },
+  "vars": {
+    "BREVO_SENDER_EMAIL": "hello@keytimeai.com"
+  },
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
-    "run_worker_first": [
-      "/api/*"
-    ]
+    "run_worker_first": ["/api/*"]
   },
   "d1_databases": [
     {
@@ -19,13 +24,24 @@
     }
   ],
   "previews": {
+    "vars": {
+      "BREVO_SENDER_EMAIL": "hello@keytimeai.com"
+    },
     "d1_databases": [
       {
         "binding": "WAITLIST_DB",
-        "database_name": "keytime-ai-waitlist",
-        "database_id": "3f217896-b3fc-4397-a4a1-342b171ed92b",
+        "database_name": "keytime-ai-referrals-preview",
+        "database_id": "18b0910a-083b-4b12-945e-9bd7bd03b343",
         "migrations_dir": "migrations"
       }
     ]
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true
+    }
   }
 }
