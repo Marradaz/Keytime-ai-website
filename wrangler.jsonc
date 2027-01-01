@@ -3,6 +3,9 @@
   "name": "keytime-ai-website",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
+  "vars": {
+    "BREVO_SENDER_EMAIL": "hello@keytimeai.com"
+  },
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
