@@ -47,6 +47,7 @@ async function loadStatistics(){
   document.getElementById("stat-conversion").textContent=Number(data.conversionRate||0).toFixed(2)+"%";
   document.getElementById("dashboard-access-card").hidden=true;
   results.hidden=false;
+  await loadPublicLeaderboard();
 }
 requestForm.addEventListener("submit",async event=>{
   event.preventDefault();
