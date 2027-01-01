@@ -67,6 +67,7 @@ async function uniqueCode(db){
 
 async function sendReferralEmail(env,email,referralLink,code){
   if(!env.BREVO_API_KEY||!env.BREVO_SENDER_EMAIL)return false;
+  const dashboardUrl=new URL("/referrals.html",referralLink).toString();
   const html="<div style='font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#101318'>"+
     "<h1 style='color:#19BFFF'>Welcome to Keytime AI</h1>"+
     "<p>Thank you for joining the Keytime AI waitlist.</p>"+
@@ -74,9 +75,10 @@ async function sendReferralEmail(env,email,referralLink,code){
     "<p><a href='"+referralLink+"' style='display:inline-block;padding:12px 18px;background:#19BFFF;color:#101318;text-decoration:none;font-weight:bold'>Share your referral link</a></p>"+
     "<p style='word-break:break-all'>"+referralLink+"</p>"+
     "<p>Your referral code: <strong>"+code+"</strong></p>"+
+    "<p><a href='"+dashboardUrl+"'>View your referral statistics</a></p>"+
     "<p>Keep this email safe. We do not offer a separate referral-link recovery service.</p><p>— Keytime AI</p></div>";
   try{
-    const response=await fetch("https://api.brevo.com/v3/smtp/email",{method:"POST",headers:{"accept":"application/json","api-key":env.BREVO_API_KEY,"content-type":"application/json"},body:JSON.stringify({sender:{name:"Keytime AI",email:env.BREVO_SENDER_EMAIL},to:[{email}],subject:"Your Keytime AI referral link",htmlContent:html,textContent:"Thank you for joining the Keytime AI waitlist. Your referral link: "+referralLink+". Keep this email safe; we do not offer a separate referral-link recovery service."})});
+    const response=await fetch("https://api.brevo.com/v3/smtp/email",{method:"POST",headers:{"accept":"application/json","api-key":env.BREVO_API_KEY,"content-type":"application/json"},body:JSON.stringify({sender:{name:"Keytime AI",email:env.BREVO_SENDER_EMAIL},to:[{email}],subject:"Your Keytime AI referral link",htmlContent:html,textContent:"Thank you for joining the Keytime AI waitlist. Your referral link: "+referralLink+". View referral statistics: "+dashboardUrl+". Keep this email safe; we do not offer a separate referral-link recovery service."})});
     if(!response.ok){const detail=(await response.text()).slice(0,300);console.error("Brevo referral email rejected:",response.status,detail);return false;}
     return true;
   }catch(error){console.error("Brevo referral email request failed:",String(error).slice(0,200));return false;}
