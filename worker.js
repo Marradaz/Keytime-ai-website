@@ -175,7 +175,7 @@ async function referralStats(request,env,url){
     env.WAITLIST_DB.prepare("SELECT COUNT(*) AS total FROM waitlist_referral_visits WHERE referral_code=?").bind(row.referral_code).first(),
     env.WAITLIST_DB.prepare("SELECT COUNT(*) AS total FROM waitlist_signups WHERE referred_by=? AND status='active'").bind(row.referral_code).first()
   ]);
-  return json({visits:visits?.total||0,successfulReferrals:referrals?.total||0,conversionRate:(visits?.total||0)?Math.round((referrals?.total||0)/(visits.total)*10000)/100:0});
+  return json({visits:visits?.total||0,successfulReferrals:referrals?.total||0,conversionRate:(visits?.total||0)?Math.round((referrals?.total||0)/(visits.total)*10000)/100:0,referralLink:url.origin+"/?ref="+encodeURIComponent(row.referral_code)});
 }
 
 async function logoutReferral(request,env,url){
