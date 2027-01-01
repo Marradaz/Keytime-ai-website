@@ -41,6 +41,8 @@ async function loadStatistics(){
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.message||"Could not load your statistics.");
   document.getElementById("stat-visits").textContent=Number(data.visits||0).toLocaleString();
+  const linkInput=document.getElementById("personal-referral-link");
+  if(linkInput&&data.referralLink)linkInput.value=data.referralLink;
   document.getElementById("stat-referrals").textContent=Number(data.successfulReferrals||0).toLocaleString();
   document.getElementById("stat-conversion").textContent=Number(data.conversionRate||0).toFixed(2)+"%";
   document.getElementById("dashboard-access-card").hidden=true;
@@ -86,3 +88,24 @@ document.getElementById("dashboard-logout")?.addEventListener("click",async()=>{
 });
 loadPublicLeaderboard();
 loadExistingSession();
+
+async function copyPersonalReferral(){
+  const input=document.getElementById("personal-referral-link");
+  const status=document.getElementById("referral-share-status");
+  if(!input?.value)return;
+  try{await navigator.clipboard.writeText(input.value);status.textContent="Referral link copied. Share it with your friends.";}
+  catch{input.select();document.execCommand("copy");status.textContent="Referral link copied. You can now paste it anywhere.";}
+}
+document.getElementById("copy-personal-referral")?.addEventListener("click",copyPersonalReferral);
+function shareReferral(platform){
+  const input=document.getElementById("personal-referral-link"),status=document.getElementById("referral-share-status");
+  const link=input?.value||"";if(!link)return;
+  const message="Join the Keytime AI waitlist using my referral link: "+link;
+  const urls={whatsapp:"https://wa.me/?text="+encodeURIComponent(message),facebook:"https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(link),x:"https://twitter.com/intent/tweet?text="+encodeURIComponent("Join the Keytime AI waitlist.")+"&url="+encodeURIComponent(link),email:"mailto:?subject="+encodeURIComponent("Join the Keytime AI waitlist")+"&body="+encodeURIComponent(message)};
+  if(platform==="native"&&navigator.share){navigator.share({title:"Keytime AI",text:"Join the Keytime AI waitlist.",url:link}).catch(error=>{if(error?.name!=="AbortError")status.textContent="Sharing was unavailable. Please copy your link instead.";});return;}
+  if(platform==="native"){copyPersonalReferral();return;}
+  if(urls[platform])window.open(urls[platform],"_blank","noopener,noreferrer");
+}
+for(const platform of ["whatsapp","facebook","x","email","native"]){
+ document.getElementById("share-referral-"+platform)?.addEventListener("click",()=>shareReferral(platform));
+}
