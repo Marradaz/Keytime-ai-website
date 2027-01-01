@@ -46,6 +46,37 @@ referralCopyButton?.addEventListener("click", async () => {
   }
 });
 
+
+function referralShareUrl(platform) {
+  const link = referralLinkInput?.value || "";
+  const message = "Join the Keytime AI waitlist: " + link;
+  if (!link) return "";
+  if (platform === "whatsapp") return "https://wa.me/?text=" + encodeURIComponent(message);
+  if (platform === "facebook") return "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(link);
+  if (platform === "x") return "https://twitter.com/intent/tweet?text=" + encodeURIComponent("Join the Keytime AI waitlist.") + "&url=" + encodeURIComponent(link);
+  if (platform === "email") return "mailto:?subject=" + encodeURIComponent("Join the Keytime AI waitlist") + "&body=" + encodeURIComponent(message);
+  return "";
+}
+function openReferralShare(platform) {
+  const target = referralShareUrl(platform);
+  if (target) window.open(target, "_blank", "noopener,noreferrer");
+}
+document.getElementById("referral-whatsapp")?.addEventListener("click", () => openReferralShare("whatsapp"));
+document.getElementById("referral-facebook")?.addEventListener("click", () => openReferralShare("facebook"));
+document.getElementById("referral-x")?.addEventListener("click", () => openReferralShare("x"));
+document.getElementById("referral-email")?.addEventListener("click", () => { const target = referralShareUrl("email"); if (target) window.location.href = target; });
+document.getElementById("referral-native")?.addEventListener("click", async () => {
+  const link = referralLinkInput?.value || "";
+  if (!link) return;
+  const shareData = { title: "Keytime AI", text: "Join the Keytime AI waitlist.", url: link };
+  if (navigator.share) {
+    try { await navigator.share(shareData); } catch (error) { if (error?.name !== "AbortError") waitlistStatus.textContent = "Sharing was unavailable. Use Copy link instead."; }
+  } else {
+    try { await navigator.clipboard.writeText(link); waitlistStatus.textContent = "Referral link copied. You can paste it into Instagram or another app."; }
+    catch { waitlistStatus.textContent = "Use Copy link, then paste your referral link into your preferred app."; }
+  }
+});
+
 waitlistForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!waitlistForm.reportValidity()) return;
