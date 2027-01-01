@@ -1118,3 +1118,12 @@ button {
 .preview-assistant small,.preview-live{font-size:9px;color:#858B95}
 .preview-live{margin-left:auto;letter-spacing:1px}
 @media(max-width:600px){.preview-content{grid-template-columns:1fr}.preview-content aside{display:none}.preview-main{padding:22px 16px}.preview-cards{grid-template-columns:1fr}.preview-live{display:none}.levi-visual{max-width:340px;margin:auto}}
+
+.referral-panel{grid-column:1/-1;margin-top:18px;padding:22px;border:1px solid rgba(25,191,255,.35);background:rgba(25,191,255,.06);border-radius:4px}
+.referral-panel[hidden]{display:none}
+.referral-panel h3{font:700 18px var(--heading);color:#FFFFFF;margin-bottom:6px}
+.referral-panel>p{font-size:12px;color:#858B95;margin:0 0 12px}
+.referral-share-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.referral-share-row input{min-width:0;min-height:48px;padding:0 12px;background:#101318;color:#FFFFFF;border:1px solid #858B95;font:inherit}
+.referral-note{margin-top:12px!important}
+@media(max-width:600px){.referral-share-row{grid-template-columns:1fr}.referral-share-row button{width:100%}}
