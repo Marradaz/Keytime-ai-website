@@ -11,7 +11,7 @@ Use only the four approved brand colours:
 - Pure White: `#FFFFFF`
 - Electric Sky Blue: `#19BFFF`
 
-Do not reintroduce superseded red or royal-blue branding. The approved logo artwork is referenced as `keytime-logo-approved.png`; that binary asset must be added from the exact user-supplied artwork before preview or release.
+Do not reintroduce superseded red or royal-blue branding. The approved logo artwork is stored as `keytime-logo-approved.webp` and is used with the stacked KEYTIME AI wordmark in the header and footer.
 
 ## Waitlist setup
 
@@ -30,7 +30,7 @@ The API returns a clear unavailable response until the D1 binding exists. It doe
 
 ## Deployment safety
 
-Changes are being prepared on `website-redesign-waitlist`. Do not merge into `main` or deploy to the live domain until the preview has been reviewed and the waitlist has passed its runtime checks.
+The reviewed changes are promoted through the `website-redesign-waitlist` branch and its pull request into `main`. Production deployment must be checked after merge; do not treat a successful Preview build as production acceptance.
 
 
 ## Worker preview deployment
