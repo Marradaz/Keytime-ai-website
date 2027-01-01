@@ -107,7 +107,7 @@ async function requestReferralAccess(request,env,url){
   const email=typeof body?.email==="string"?body.email.trim().toLowerCase():"";
   if(email.length>254||!EMAIL_RE.test(email))return json({message:"Enter a valid email address."},400);
   const ip=request.headers.get("CF-Connecting-IP")||"unknown";
-  const ipHash=await hash(ip),emailHash=await hash(email);
+  const ipHash=await hash(ip),emailHash=await hash(env.BREVO_API_KEY+":"+email);
   const since=new Date(Date.now()-3600000).toISOString();
   const limits=await env.WAITLIST_DB.prepare("SELECT COUNT(*) AS n FROM referral_access_codes WHERE (ip_hash=? OR email_hash=?) AND created_at>=?").bind(ipHash,emailHash,since).first();
   if((limits?.n||0)>=5)return json({message:"Too many verification requests. Please try again later."},429);
@@ -115,7 +115,7 @@ async function requestReferralAccess(request,env,url){
   if(owner){
     const bytes=crypto.getRandomValues(new Uint8Array(4));
     const otp=String(((bytes[0]<<24)|(bytes[1]<<16)|(bytes[2]<<8)|bytes[3])>>>0).slice(-6).padStart(6,"0");
-    const otpHash=await hash(email+":"+otp);
+    const otpHash=await hash(env.BREVO_API_KEY+":"+email+":"+otp);
     const now=new Date();
     const expires=new Date(now.getTime()+OTP_TTL_MS).toISOString();
     await env.WAITLIST_DB.prepare("UPDATE referral_access_codes SET used_at=? WHERE email_hash=? AND used_at IS NULL").bind(now.toISOString(),emailHash).run();
@@ -132,7 +132,7 @@ async function verifyReferralAccess(request,env,url){
   const email=typeof body?.email==="string"?body.email.trim().toLowerCase():"";
   const otp=typeof body?.code==="string"?body.code.trim():"";
   if(!EMAIL_RE.test(email)||!/^[0-9]{6}$/.test(otp))return json({message:"Enter the six-digit code sent to your email."},400);
-  const emailHash=await hash(email),otpHash=await hash(email+":"+otp),now=new Date().toISOString();
+  const emailHash=await hash(env.BREVO_API_KEY+":"+email),otpHash=await hash(env.BREVO_API_KEY+":"+email+":"+otp),now=new Date().toISOString();
   const record=await env.WAITLIST_DB.prepare("SELECT id FROM referral_access_codes WHERE email_hash=? AND otp_hash=? AND used_at IS NULL AND expires_at>? AND attempts<5 ORDER BY id DESC LIMIT 1").bind(emailHash,otpHash,now).first();
   if(!record){
     await env.WAITLIST_DB.prepare("UPDATE referral_access_codes SET attempts=attempts+1 WHERE email_hash=? AND used_at IS NULL AND expires_at>?").bind(emailHash,now).run();
