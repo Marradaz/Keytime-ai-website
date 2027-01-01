@@ -36,3 +36,21 @@ The reviewed changes are promoted through the `website-redesign-waitlist` branch
 ## Worker preview deployment
 
 This branch uses `worker.js` with Wrangler's static-assets binding and the `WAITLIST_DB` D1 binding. Preview deployments should be triggered by a branch push through Cloudflare Workers Builds; do not use the manual static-assets uploader. Apply the D1 migration before testing `/api/waitlist`.
+
+
+## Referral programme (implementation in progress)
+
+- Each new waitlist signup receives a unique `KT-XXXXXXXXXX` referral code and a shareable `https://keytimeai.com/?ref=CODE` link.
+- A referral code is captured when a visitor submits the waitlist form. A successful, new signup is stored in `waitlist_signups.referred_by`; duplicate email addresses do not receive referral credit.
+- Referral landing visits are recorded separately in `waitlist_referral_visits`. Visit totals are indicative traffic metrics, not proof of a qualified referral or a reward.
+- `migrations/0002_referrals.sql` must be applied after migration 0001 before deploying the referral-enabled Worker.
+- Referral totals can be audited with:
+  ```sql
+  SELECT s.referral_code, COUNT(r.id) AS successful_referrals
+  FROM waitlist_signups s
+  LEFT JOIN waitlist_signups r
+    ON r.referred_by = s.referral_code AND r.status = 'active'
+  GROUP BY s.id, s.referral_code
+  ORDER BY successful_referrals DESC;
+  ```
+- Do not expose referral codes or signup data in a public endpoint. A verified email-based recovery flow and restricted admin reporting are still required before the referral programme is promoted publicly. No rewards or priority tiers should be promised until their rules are formally approved.
