@@ -22,8 +22,8 @@
     "d1_databases": [
       {
         "binding": "WAITLIST_DB",
-        "database_name": "keytime-ai-waitlist",
-        "database_id": "3f217896-b3fc-4397-a4a1-342b171ed92b",
+        "database_name": "keytime-ai-referrals-preview",
+        "database_id": "18b0910a-083b-4b12-945e-9bd7bd03b343",
         "migrations_dir": "migrations"
       }
     ]
