@@ -162,6 +162,23 @@ async function verifyReferralAccess(request,env,url){
   await env.WAITLIST_DB.prepare("INSERT INTO referral_access_sessions(signup_id,email_hash,token_hash,created_at,expires_at) VALUES(?,?,?,?,?)").bind(owner.id,emailHash,tokenHash,now,expires).run();
   return new Response(JSON.stringify({ok:true,message:"Email verified."}),{status:200,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","Set-Cookie":"kt_referral_session="+encodeURIComponent(raw)+"; Path=/api/referral-stats; HttpOnly; Secure; SameSite=Lax; Max-Age=900"}});
 }
+async function referralLeaderboard(env){
+  if(!env.WAITLIST_DB)return json({message:"Leaderboard is temporarily unavailable."},503);
+  try{
+    const result=await env.WAITLIST_DB.prepare(
+      "SELECT s.email,s.created_at,(SELECT COUNT(*) FROM waitlist_signups r WHERE r.referred_by=s.referral_code AND r.status='active') AS referrals FROM waitlist_signups s WHERE s.status='active' AND s.referral_code IS NOT NULL AND EXISTS (SELECT 1 FROM waitlist_signups r WHERE r.referred_by=s.referral_code AND r.status='active') ORDER BY referrals DESC,s.created_at ASC,s.id ASC LIMIT 10"
+    ).all();
+    const leaderboard=(result?.results||[]).map((row,index)=>{
+      const local=(String(row.email||"").split("@")[0]||"Member").replace(/[^a-zA-Z0-9._-]/g,"");
+      const displayName=local.length>2?local.slice(0,2)+"***":local.slice(0,1)+"***";
+      return {rank:index+1,displayName,successfulReferrals:Number(row.referrals)||0};
+    });
+    return json({leaderboard});
+  }catch(error){
+    return json({message:"Leaderboard is temporarily unavailable."},503);
+  }
+}
+
 async function referralStats(request,env,url){
   if(!env.WAITLIST_DB)return json({message:"Referral dashboard is unavailable."},503);
   const token=cookieValue(request,"kt_referral_session");
