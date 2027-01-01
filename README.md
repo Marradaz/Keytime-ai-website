@@ -69,3 +69,5 @@ This branch uses `worker.js` with Wrangler's static-assets binding and the `WAIT
 ## Preview redeployment verification
 
 After a preview redeployment, verify that both the member referral-dashboard OTP and the administrator OTP still send successfully through Brevo. Confirm that `BREVO_API_KEY` remains configured on the existing `waitlist-referrals` Preview; never record or expose its value in source control or build logs.
+
+- To configure the secret on an existing Preview, use `npx wrangler preview secret put BREVO_API_KEY --name waitlist-referrals --worker-name keytime-ai-website` from the repository root. After setting it, retest both OTP flows and verify the secret remains present after a subsequent Preview deployment.
