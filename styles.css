@@ -1133,3 +1133,7 @@ button {
 .referral-share-actions .button{min-width:0;padding:10px 14px;font-size:.88rem}
 .referral-note{margin-top:14px;color:#858B95;font-size:.88rem;line-height:1.6}
 @media(max-width:560px){.referral-share-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.referral-share-actions .button{width:100%}}
+
+
+.referral-access{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;padding:9px 13px;border:1px solid rgba(25,191,255,.42);border-radius:4px;color:#FFFFFF;font-size:12px;font-weight:600;white-space:nowrap;transition:background .2s ease,border-color .2s ease,color .2s ease}.referral-access:hover{background:rgba(25,191,255,.1);border-color:#19BFFF;color:#19BFFF}
+@media(max-width:680px){.referral-access{margin-left:auto;margin-right:12px;padding:8px 10px;font-size:10px}.site-header{gap:8px}}
