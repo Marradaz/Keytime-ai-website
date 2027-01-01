@@ -1,93 +1,61 @@
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const json = (body, status = 200) => new Response(JSON.stringify(body), {
-  status,
-  headers: {
-    "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store"
+const REFERRAL_RE = /^KT-[A-F0-9]{10}$/;
+const json = (body, status = 200) => new Response(JSON.stringify(body), {status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
+export default { async fetch(request,env) {
+  const url=new URL(request.url);
+  if(url.pathname==="/api/waitlist") return request.method==="POST" ? handleWaitlist(request,env,url) : json({message:"Method not allowed."},405);
+  if(url.pathname==="/api/referral-visit") return request.method==="POST" ? handleReferralVisit(request,env,url) : json({message:"Method not allowed."},405);
+  return env.ASSETS.fetch(request);
+}};
+function sameOrigin(request,url){const origin=request.headers.get("Origin");return !origin||url.origin===origin;}
+async function hash(value){const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");}
+async function handleWaitlist(request,env,url){
+  if(!sameOrigin(request,url))return json({message:"Request origin not allowed."},403);
+  if(!env.WAITLIST_DB)return json({message:"Waitlist is not configured yet. Please try again later."},503);
+  if(!(request.headers.get("Content-Type")||"").toLowerCase().includes("application/json"))return json({message:"Invalid request."},415);
+  let payload;try{payload=await request.json();}catch{return json({message:"Invalid request."},400);}
+  const email=typeof payload?.email==="string"?payload.email.trim().toLowerCase():"";
+  const referralCode=typeof payload?.referralCode==="string"?payload.referralCode.trim().toUpperCase():"";
+  if(email.length>254||!EMAIL_RE.test(email))return json({message:"Enter a valid email address."},400);
+  if(referralCode&&!REFERRAL_RE.test(referralCode))return json({message:"That referral link is not valid."},400);
+  const ip=request.headers.get("CF-Connecting-IP")||"unknown",ipHash=await hash(ip),windowStart=new Date(Date.now()-3600000).toISOString();
+  const recent=await env.WAITLIST_DB.prepare("SELECT COUNT(*) AS total FROM waitlist_attempts WHERE ip_hash=? AND created_at>=?").bind(ipHash,windowStart).first();
+  if((recent?.total||0)>=5)return json({message:"Too many attempts. Please try again later."},429);
+  const now=new Date().toISOString();
+  await env.WAITLIST_DB.prepare("DELETE FROM waitlist_attempts WHERE created_at < datetime('now','-1 day')").run();
+  await env.WAITLIST_DB.prepare("INSERT INTO waitlist_attempts(ip_hash,created_at) VALUES(?,?)").bind(ipHash,now).run();
+  let referrer=null;
+  if(referralCode){
+    referrer=await env.WAITLIST_DB.prepare("SELECT email FROM waitlist_signups WHERE referral_code=? AND status='active'").bind(referralCode).first();
+    if(!referrer)return json({message:"That referral link is no longer valid."},400);
+    if(referrer.email.toLowerCase()===email)return json({message:"You cannot use your own referral link."},400);
   }
-});
-
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-
-    if (url.pathname === "/api/waitlist") {
-      if (request.method !== "POST") {
-        return json({ message: "Method not allowed." }, 405);
-      }
-      return handleWaitlist(request, env);
-    }
-
-    return env.ASSETS.fetch(request);
-  }
-};
-
-async function handleWaitlist(request, env) {
-  const origin = request.headers.get("Origin");
-  if (origin && new URL(request.url).origin !== origin) {
-    return json({ message: "Request origin not allowed." }, 403);
-  }
-
-  if (!env.WAITLIST_DB) {
-    return json({ message: "Waitlist is not configured yet. Please try again later." }, 503);
-  }
-
-  const contentType = request.headers.get("Content-Type") || "";
-  if (!contentType.toLowerCase().includes("application/json")) {
-    return json({ message: "Invalid request." }, 415);
-  }
-
-  let payload;
-  try {
-    payload = await request.json();
-  } catch {
-    return json({ message: "Invalid request." }, 400);
-  }
-
-  const email = typeof payload?.email === "string" ? payload.email.trim().toLowerCase() : "";
-  if (email.length > 254 || !EMAIL_RE.test(email)) {
-    return json({ message: "Enter a valid email address." }, 400);
-  }
-
-  const ip = request.headers.get("CF-Connecting-IP") || "";
-  const ipHash = await hashIp(ip);
-  const windowStart = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-
-  const recent = await env.WAITLIST_DB.prepare(
-    "SELECT COUNT(*) AS total FROM waitlist_attempts WHERE ip_hash = ? AND created_at >= ?"
-  ).bind(ipHash, windowStart).first();
-
-  if ((recent?.total || 0) >= 5) {
-    return json({ message: "Too many attempts. Please try again later." }, 429);
-  }
-
-  const now = new Date().toISOString();
-  await env.WAITLIST_DB.prepare(
-    "DELETE FROM waitlist_attempts WHERE created_at < datetime('now', '-1 day')"
-  ).run();
-  await env.WAITLIST_DB.prepare(
-    "INSERT INTO waitlist_attempts (ip_hash, created_at) VALUES (?, ?)"
-  ).bind(ipHash, now).run();
-
-  try {
-    await env.WAITLIST_DB.prepare(
-      "INSERT INTO waitlist_signups (email, created_at, status) VALUES (?, ?, 'active')"
-    ).bind(email, now).run();
-  } catch (error) {
-    if (String(error?.message || "").toLowerCase().includes("unique")) {
-      return json({ message: "This email is already on the waitlist. Thank you!" });
-    }
-    return json({ message: "We couldn't save your request. Please try again." }, 500);
-  }
-
-  return json({ message: "You're on the waitlist. Thank you!" }, 201);
+  const duplicate=await env.WAITLIST_DB.prepare("SELECT 1 AS found FROM waitlist_signups WHERE email=?").bind(email).first();
+  if(duplicate)return json({message:"This email is already on the waitlist. Referral credit is only awarded for new signups."});
+  const code=await uniqueCode(env.WAITLIST_DB);
+  try{
+    await env.WAITLIST_DB.prepare("INSERT INTO waitlist_signups(email,created_at,status,referral_code,referred_by) VALUES(?,?,'active',?,?)").bind(email,now,code,referralCode||null).run();
+  }catch{return json({message:"We couldn't save your request. Please try again."},500);}
+  return json({message:"You're on the list. Your personal referral link is ready to share.",referralCode:code,referralLink:"https://keytimeai.com/?ref="+encodeURIComponent(code)},201);
 }
-
-async function hashIp(ip) {
-  const bytes = new TextEncoder().encode(ip || "unknown");
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest), byte =>
-    byte.toString(16).padStart(2, "0")
-  ).join("");
+async function handleReferralVisit(request,env,url){
+  if(!sameOrigin(request,url))return json({message:"Request origin not allowed."},403);
+  if(!env.WAITLIST_DB)return json({message:"Referral tracking is temporarily unavailable."},503);
+  let payload;try{payload=await request.json();}catch{return json({message:"Invalid request."},400);}
+  const code=typeof payload?.referralCode==="string"?payload.referralCode.trim().toUpperCase():"";
+  if(!REFERRAL_RE.test(code))return json({message:"Invalid referral code."},400);
+  const owner=await env.WAITLIST_DB.prepare("SELECT id FROM waitlist_signups WHERE referral_code=? AND status='active'").bind(code).first();
+  if(!owner)return json({message:"Referral link not found."},404);
+  const ip=request.headers.get("CF-Connecting-IP")||"";
+  await env.WAITLIST_DB.prepare("INSERT INTO waitlist_referral_visits(referral_code,ip_hash,created_at) VALUES(?,?,?)").bind(code,ip?await hash(ip):null,new Date().toISOString()).run();
+  return json({ok:true},202);
+}
+async function uniqueCode(db){
+  for(let i=0;i<5;i++){
+    const bytes=crypto.getRandomValues(new Uint8Array(5));
+    const code="KT-"+Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
+    const found=await db.prepare("SELECT 1 AS found FROM waitlist_signups WHERE referral_code=?").bind(code).first();
+    if(!found)return code;
+  }
+  throw new Error("Referral code allocation failed.");
 }
