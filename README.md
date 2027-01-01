@@ -32,11 +32,9 @@ The API returns a clear unavailable response until the D1 binding exists. It doe
 
 The reviewed changes are promoted through the `website-redesign-waitlist` branch and its pull request into `main`. Production deployment must be checked after merge; do not treat a successful Preview build as production acceptance.
 
-
 ## Worker preview deployment
 
 This branch uses `worker.js` with Wrangler's static-assets binding and the `WAITLIST_DB` D1 binding. Preview deployments should be triggered by a branch push through Cloudflare Workers Builds; do not use the manual static-assets uploader. Apply the D1 migration before testing `/api/waitlist`.
-
 
 ## Referral programme (implementation in progress)
 
@@ -59,7 +57,6 @@ This branch uses `worker.js` with Wrangler's static-assets binding and the `WAIT
 - The passwordless dashboard is available at `/referrals.html`. Members verify their waitlist email through a one-time Brevo code, then receive a short-lived, HttpOnly session for their own visit, successful-referral and conversion statistics. It does not expose email addresses, referral codes, or referral links and cannot recover or reissue a link. The original confirmation email remains the only referral-link delivery channel.
 - The dashboard schema is stored in `migrations/0003_referral_dashboard.sql`. Verification requests and emails count against the shared Brevo daily quota. Restrict any future admin reporting to authenticated administrators; do not add public aggregate or signup-data endpoints. No rewards or priority tiers should be promised until their rules are formally approved.
 
-
 ## Private administrator dashboard
 
 - The administrator dashboard is available at `/admin.html`; it is not linked from the public navigation.
@@ -68,3 +65,7 @@ This branch uses `worker.js` with Wrangler's static-assets binding and the `WAIT
 - The overview includes active waitlist totals, daily and seven-day registrations, referral visits, successful referrals, conversion, direct signups, aggregate signup-attempt volume, top referrers and recent registrations. Full email addresses are visible only in this protected administrator view.
 - Signup-attempt volume is not a confirmed abuse count. The current schema does not classify duplicate, self-referral or rate-limit events as separate auditable event types. Per-message Brevo delivery outcomes are also not persisted; do not interpret the overview as an email-delivery audit.
 - Apply `migrations/0004_admin_dashboard.sql` to the isolated referral preview D1 database before testing the admin page. Do not apply preview migrations to production or merge/deploy this branch without explicit approval.
+
+## Preview redeployment verification
+
+After a preview redeployment, verify that both the member referral-dashboard OTP and the administrator OTP still send successfully through Brevo. Confirm that `BREVO_API_KEY` remains configured on the existing `waitlist-referrals` Preview; never record or expose its value in source control or build logs.
