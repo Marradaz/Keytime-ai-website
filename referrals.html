@@ -27,6 +27,23 @@
 .dashboard-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
 .dashboard-actions button{min-height:44px;cursor:pointer}
 @media(max-width:600px){.dashboard-shell{padding:100px 6% 55px}.dashboard-card{padding:20px}.dashboard-stats{grid-template-columns:1fr}}
+
+.leaderboard-card{margin-top:28px;padding:26px;border:1px solid rgba(25,191,255,.38);background:linear-gradient(145deg,rgba(25,191,255,.09),rgba(25,191,255,.025));border-radius:5px}
+.leaderboard-card h2{font:800 24px var(--heading);margin:0 0 7px;color:#fff}
+.leaderboard-intro{margin:0 0 18px;color:#858B95;font-size:13px}
+.leaderboard-list{display:grid;gap:9px;margin:0;padding:0;list-style:none}
+.leaderboard-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;padding:13px 15px;border:1px solid rgba(133,139,149,.2);background:#101318}
+.leaderboard-rank{font:800 18px var(--heading);color:#858B95}
+.leaderboard-name{font-weight:700;color:#fff;overflow-wrap:anywhere}
+.leaderboard-count{font-size:12px;color:#858B95;text-align:right;white-space:nowrap}
+.leaderboard-row.is-first{border-color:#19BFFF;background:rgba(25,191,255,.12);box-shadow:0 0 22px rgba(25,191,255,.09)}
+.leaderboard-row.is-first .leaderboard-rank,.leaderboard-row.is-first .leaderboard-name{color:#19BFFF}
+.leaderboard-row.is-second{border-color:rgba(255,255,255,.42)}
+.leaderboard-row.is-third{border-color:rgba(133,139,149,.65)}
+.leaderboard-title{display:inline-block;margin-left:8px;padding:3px 7px;border:1px solid rgba(25,191,255,.35);border-radius:3px;color:#19BFFF;font-size:9px;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle}
+.leaderboard-empty{padding:18px;border:1px dashed rgba(133,139,149,.35);color:#858B95;font-size:13px}
+.leaderboard-footnote{margin:15px 0 0!important;font-size:11px!important;color:#858B95!important}
+@media(max-width:600px){.leaderboard-card{padding:19px}.leaderboard-row{grid-template-columns:32px minmax(0,1fr) auto;gap:8px;padding:12px 10px}.leaderboard-rank{font-size:16px}.leaderboard-count{font-size:10px}}
 </style>
 </head>
 <body>
@@ -39,6 +56,12 @@
 <div class="section-label">KEYTIME AI / REFERRAL DASHBOARD</div>
 <h1>Your referral activity.</h1>
 <p>Verify the email address you used to join the waitlist to view your referral statistics. For security, this dashboard never displays or reissues your personal referral link.</p>
+<section class="leaderboard-card" aria-labelledby="leaderboard-title" aria-live="polite">
+<h2 id="leaderboard-title">The referral leaderboard</h2>
+<p class="leaderboard-intro">The race to the top 10 is on. Every successful referral moves you up the rankings.</p>
+<ol id="public-leaderboard" class="leaderboard-list"><li class="leaderboard-empty">Loading the latest rankings…</li></ol>
+<p class="leaderboard-footnote">Only successful new waitlist signups count. Names are partially masked to protect participants' privacy. The top 10 qualify for the announced pre-launch access opportunity.</p>
+</section>
 <section id="dashboard-access-card" class="dashboard-card" aria-labelledby="access-title">
 <h2 id="access-title">Email verification</h2>
 <p>We'll send a one-time verification code to your waitlist email address. The code expires after 10 minutes.</p>
