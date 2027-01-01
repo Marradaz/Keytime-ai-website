@@ -84,4 +84,5 @@ document.getElementById("dashboard-logout")?.addEventListener("click",async()=>{
   try{await postJson("/api/referral-access/logout",{});}catch(error){status.textContent=error.message;}
   results.hidden=true;document.getElementById("dashboard-access-card").hidden=false;requestForm.hidden=false;verifyForm.hidden=true;codeInput.value="";emailInput.value="";status.textContent="You have been signed out.";button.disabled=false;
 });
-loadPublicLeaderboard();\nloadExistingSession();
+loadPublicLeaderboard();
+loadExistingSession();
