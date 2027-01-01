@@ -8,6 +8,7 @@ export default { async fetch(request,env) {
   if(url.pathname==="/api/referral-access/request") return request.method==="POST" ? requestReferralAccess(request,env,url) : json({message:"Method not allowed."},405);
   if(url.pathname==="/api/referral-access/verify") return request.method==="POST" ? verifyReferralAccess(request,env,url) : json({message:"Method not allowed."},405);
   if(url.pathname==="/api/referral-stats") return request.method==="GET" ? referralStats(request,env,url) : json({message:"Method not allowed."},405);
+  if(url.pathname==="/api/referral-access/logout") return request.method==="POST" ? logoutReferral(request,env,url) : json({message:"Method not allowed."},405);
   if(url.pathname==="/api/admin/access/request") return request.method==="POST" ? requestAdminAccess(request,env,url) : json({message:"Method not allowed."},405);
   if(url.pathname==="/api/admin/access/verify") return request.method==="POST" ? verifyAdminAccess(request,env,url) : json({message:"Method not allowed."},405);
   if(url.pathname==="/api/admin/overview") return request.method==="GET" ? adminOverview(request,env,url) : json({message:"Method not allowed."},405);
@@ -174,6 +175,13 @@ async function referralStats(request,env,url){
     env.WAITLIST_DB.prepare("SELECT COUNT(*) AS total FROM waitlist_signups WHERE referred_by=? AND status='active'").bind(row.referral_code).first()
   ]);
   return json({visits:visits?.total||0,successfulReferrals:referrals?.total||0,conversionRate:(visits?.total||0)?Math.round((referrals?.total||0)/(visits.total)*10000)/100:0});
+}
+
+async function logoutReferral(request,env,url){
+  if(!sameOrigin(request,url))return json({message:"Request origin not allowed."},403);
+  const token=cookieValue(request,"kt_referral_session");
+  if(token&&env.WAITLIST_DB)await env.WAITLIST_DB.prepare("DELETE FROM referral_access_sessions WHERE token_hash=?").bind(await hash(token)).run();
+  return new Response(JSON.stringify({ok:true}),{status:200,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","Set-Cookie":"kt_referral_session=; Path=/api/referral-stats; HttpOnly; Secure; SameSite=Lax; Max-Age=0"}});
 }
 
 const ADMIN_EMAIL="hello@keytimeai.com";
