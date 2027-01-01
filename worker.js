@@ -7,7 +7,8 @@ export default { async fetch(request,env) {
   if(url.pathname==="/api/referral-visit") return request.method==="POST" ? handleReferralVisit(request,env,url) : json({message:"Method not allowed."},405);
   if(url.pathname==="/api/referral-access/request") return request.method==="POST" ? requestReferralAccess(request,env,url) : json({message:"Method not allowed."},405);
   if(url.pathname==="/api/referral-access/verify") return request.method==="POST" ? verifyReferralAccess(request,env,url) : json({message:"Method not allowed."},405);
-  if(url.pathname==="/api/referral-stats") return request.method==="GET" ? referralStats(request,env,url) : json({message:"Method not allowed."},405);\n  if(url.pathname==="/api/referral-leaderboard") return request.method==="GET" ? referralLeaderboard(env) : json({message:"Method not allowed."},405);
+  if(url.pathname==="/api/referral-stats") return request.method==="GET" ? referralStats(request,env,url) : json({message:"Method not allowed."},405);
+  if(url.pathname==="/api/referral-leaderboard") return request.method==="GET" ? referralLeaderboard(env) : json({message:"Method not allowed."},405);
   if(url.pathname==="/api/referral-access/logout") return request.method==="POST" ? logoutReferral(request,env,url) : json({message:"Method not allowed."},405);
   if(url.pathname==="/api/admin/access/request") return request.method==="POST" ? requestAdminAccess(request,env,url) : json({message:"Method not allowed."},405);
   if(url.pathname==="/api/admin/access/verify") return request.method==="POST" ? verifyAdminAccess(request,env,url) : json({message:"Method not allowed."},405);
