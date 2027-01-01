@@ -106,6 +106,11 @@ async function requestReferralAccess(request,env,url){
   let body;try{body=await request.json();}catch{return json({message:"Invalid request."},400);}
   const email=typeof body?.email==="string"?body.email.trim().toLowerCase():"";
   if(email.length>254||!EMAIL_RE.test(email))return json({message:"Enter a valid email address."},400);
+  // Fail before creating an OTP record if the Worker cannot send email.
+  if(typeof env.BREVO_API_KEY!=="string"||!env.BREVO_API_KEY.trim()||typeof env.BREVO_SENDER_EMAIL!=="string"||!EMAIL_RE.test(env.BREVO_SENDER_EMAIL.trim())){
+    console.error("Referral verification unavailable: Brevo API key or valid sender email is not configured.");
+    return json({message:"Email verification is temporarily unavailable. Please try again later."},503);
+  }
   const ip=request.headers.get("CF-Connecting-IP")||"unknown";
   const ipHash=await hash(ip),emailHash=await hash(env.BREVO_API_KEY+":"+email);
   const since=new Date(Date.now()-3600000).toISOString();
@@ -119,10 +124,16 @@ async function requestReferralAccess(request,env,url){
     const now=new Date();
     const expires=new Date(now.getTime()+OTP_TTL_MS).toISOString();
     await env.WAITLIST_DB.prepare("UPDATE referral_access_codes SET used_at=? WHERE email_hash=? AND used_at IS NULL").bind(now.toISOString(),emailHash).run();
-    await env.WAITLIST_DB.prepare("INSERT INTO referral_access_codes(email_hash,otp_hash,ip_hash,created_at,expires_at,attempts) VALUES(?,?,?,?,?,0)").bind(emailHash,otpHash,ipHash,now.toISOString(),expires).run();
+    const inserted=await env.WAITLIST_DB.prepare("INSERT INTO referral_access_codes(email_hash,otp_hash,ip_hash,created_at,expires_at,attempts) VALUES(?,?,?,?,?,0)").bind(emailHash,otpHash,ipHash,now.toISOString(),expires).run();
+    const recordId=inserted.meta?.last_row_id;
     const html="<div style='font-family:Arial,sans-serif;color:#101318'><h2>Keytime AI referral dashboard</h2><p>Use this one-time code to view your referral statistics:</p><p style='font-size:28px;font-weight:bold;letter-spacing:6px'>"+otp+"</p><p>This code expires in 10 minutes. If you did not request it, you can ignore this email.</p></div>";
     const sent=await sendBrevoMessage(env,email,"Your Keytime AI dashboard verification code",html,"Your Keytime AI verification code is "+otp+". It expires in 10 minutes.");
-    if(!sent)return json({message:"We couldn't send a verification email right now. Please try again later."},503);
+    if(!sent){
+      // Keep the request in the rate-limit history, but invalidate its OTP immediately.
+      if(recordId)await env.WAITLIST_DB.prepare("UPDATE referral_access_codes SET used_at=?,attempts=5 WHERE id=?").bind(new Date().toISOString(),recordId).run();
+      console.error("Referral verification email was not accepted by Brevo; the generated code has been invalidated.");
+      return json({message:"We couldn't send the verification email. Please check your email settings or try again later."},503);
+    }
   }
   return json({message:"If that email belongs to an active waitlist member, a verification code has been sent. Check your inbox."},200);
 }
