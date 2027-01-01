@@ -36,7 +36,9 @@ async function handleWaitlist(request,env,url){
   try{
     await env.WAITLIST_DB.prepare("INSERT INTO waitlist_signups(email,created_at,status,referral_code,referred_by) VALUES(?,?,'active',?,?)").bind(email,now,code,referralCode||null).run();
   }catch{return json({message:"We couldn't save your request. Please try again."},500);}
-  return json({message:"You're on the list. Your personal referral link is ready to share.",referralCode:code,referralLink:"https://keytimeai.com/?ref="+encodeURIComponent(code)},201);
+  const referralLink="https://keytimeai.com/?ref="+encodeURIComponent(code);
+  const emailSent=await sendReferralEmail(env,email,referralLink,code);
+  return json({message:emailSent?"You're on the list. Your referral link has also been sent to your email.":"You're on the list, but we couldn't send your referral email right now. Please keep the link shown below safe.",emailSent,referralCode:code,referralLink},201);
 }
 async function handleReferralVisit(request,env,url){
   if(!sameOrigin(request,url))return json({message:"Request origin not allowed."},403);
@@ -58,4 +60,21 @@ async function uniqueCode(db){
     if(!found)return code;
   }
   throw new Error("Referral code allocation failed.");
+}
+
+async function sendReferralEmail(env,email,referralLink,code){
+  if(!env.BREVO_API_KEY||!env.BREVO_SENDER_EMAIL)return false;
+  const html="<div style='font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#101318'>"+
+    "<h1 style='color:#19BFFF'>Welcome to Keytime AI</h1>"+
+    "<p>Thank you for joining the Keytime AI waitlist.</p>"+
+    "<p>Your personal referral link is ready. Share it with friends who may also want to follow our launch.</p>"+
+    "<p><a href='"+referralLink+"' style='display:inline-block;padding:12px 18px;background:#19BFFF;color:#101318;text-decoration:none;font-weight:bold'>Share your referral link</a></p>"+
+    "<p style='word-break:break-all'>"+referralLink+"</p>"+
+    "<p>Your referral code: <strong>"+code+"</strong></p>"+
+    "<p>Keep this email safe. We do not offer a separate referral-link recovery service.</p><p>— Keytime AI</p></div>";
+  try{
+    const response=await fetch("https://api.brevo.com/v3/smtp/email",{method:"POST",headers:{"accept":"application/json","api-key":env.BREVO_API_KEY,"content-type":"application/json"},body:JSON.stringify({sender:{name:"Keytime AI",email:env.BREVO_SENDER_EMAIL},to:[{email}],subject:"Your Keytime AI referral link",htmlContent:html,textContent:"Thank you for joining the Keytime AI waitlist. Your referral link: "+referralLink+". Keep this email safe; we do not offer a separate referral-link recovery service."})});
+    if(!response.ok){const detail=(await response.text()).slice(0,300);console.error("Brevo referral email rejected:",response.status,detail);return false;}
+    return true;
+  }catch(error){console.error("Brevo referral email request failed:",String(error).slice(0,200));return false;}
 }
