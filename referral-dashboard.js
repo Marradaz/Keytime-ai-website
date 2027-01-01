@@ -37,3 +37,19 @@ verifyForm.addEventListener("submit",async event=>{
   }catch(error){status.textContent=error.message;}
   finally{button.disabled=false;}
 });
+
+async function loadExistingSession(){
+  try{
+    const response=await fetch("/api/referral-stats",{credentials:"same-origin",cache:"no-store"});
+    if(!response.ok)return;
+    const data=await response.json();
+    document.getElementById("stat-visits").textContent=Number(data.visits||0).toLocaleString();
+    document.getElementById("stat-referrals").textContent=Number(data.successfulReferrals||0).toLocaleString();
+    document.getElementById("stat-conversion").textContent=Number(data.conversionRate||0).toFixed(2)+"%";
+    document.getElementById("dashboard-access-card").hidden=true;
+    results.hidden=false;
+  }catch(error){
+    // Keep the email verification step available if the existing session cannot be checked.
+  }
+}
+loadExistingSession();
