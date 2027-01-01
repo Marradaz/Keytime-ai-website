@@ -1127,3 +1127,9 @@ button {
 .referral-share-row input{min-width:0;min-height:48px;padding:0 12px;background:#101318;color:#FFFFFF;border:1px solid #858B95;font:inherit}
 .referral-note{margin-top:12px!important}
 @media(max-width:600px){.referral-share-row{grid-template-columns:1fr}.referral-share-row button{width:100%}}
+
+
+.referral-share-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.referral-share-actions .button{min-width:0;padding:10px 14px;font-size:.88rem}
+.referral-note{margin-top:14px;color:#858B95;font-size:.88rem;line-height:1.6}
+@media(max-width:560px){.referral-share-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.referral-share-actions .button{width:100%}}
