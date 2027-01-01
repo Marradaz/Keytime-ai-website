@@ -21,7 +21,7 @@ Before enabling the form in a deployment:
 
 1. Create a D1 database named `keytime-ai-waitlist` in the Cloudflare account.
 2. Apply `migrations/0001_waitlist.sql` to that database.
-3. The Wrangler configuration defines `WAITLIST_DB` for production and Worker Previews. The Preview currently points to the same D1 database, so use only synthetic test addresses until a separate staging database is configured.
+3. The Wrangler configuration defines `WAITLIST_DB` for production and points Worker Previews to the isolated `keytime-ai-referrals-preview` D1 database. Keep production and preview data separate.
 4. Apply the migration with `npx wrangler d1 migrations apply keytime-ai-waitlist --remote` from the repository root, using an authenticated Wrangler session.
 5. Submit a test address and verify the database row, duplicate response, validation response and rate limit.
 6. Confirm the published Privacy Policy and retention/removal workflow before collecting real visitor data.
@@ -43,7 +43,10 @@ This branch uses `worker.js` with Wrangler's static-assets binding and the `WAIT
 - Each new waitlist signup receives a unique `KT-XXXXXXXXXX` referral code and a shareable `https://keytimeai.com/?ref=CODE` link.
 - A referral code is captured when a visitor submits the waitlist form. A successful, new signup is stored in `waitlist_signups.referred_by`; duplicate email addresses do not receive referral credit.
 - Referral landing visits are recorded separately in `waitlist_referral_visits`. Visit totals are indicative traffic metrics, not proof of a qualified referral or a reward.
-- `migrations/0002_referrals.sql` must be applied after migration 0001 before deploying the referral-enabled Worker.
+- `migrations/0002_referrals.sql` must be applied after migration 0001 before deploying the referral-enabled Worker. It has been applied to the isolated referral preview database; verify migration state before any production rollout.
+- Referral emails are sent through the existing Brevo account using the Worker runtime secret `BREVO_API_KEY` and text variable `BREVO_SENDER_EMAIL` (default sender: `hello@keytimeai.com`). Never commit the API key or place it in `wrangler.jsonc`.
+- Each new successful signup triggers one Brevo send attempt. A failed send is reported honestly to the signup page; there is no automatic retry, to avoid duplicate messages and protect the 300-email daily quota. Dashboard verification emails, when implemented, must share this quota and be rate-limited.
+- The immediate signup confirmation supports WhatsApp, Facebook, X, email and the device-native share sheet (which may expose Instagram on supported devices). There is no general Instagram web URL for prefilled sharing.
 - Referral totals can be audited with:
   ```sql
   SELECT s.referral_code, COUNT(r.id) AS successful_referrals
@@ -53,4 +56,4 @@ This branch uses `worker.js` with Wrangler's static-assets binding and the `WAIT
   GROUP BY s.id, s.referral_code
   ORDER BY successful_referrals DESC;
   ```
-- Do not expose referral codes or signup data in a public endpoint. A verified email-based recovery flow and restricted admin reporting are still required before the referral programme is promoted publicly. No rewards or priority tiers should be promised until their rules are formally approved.
+- Do not expose referral codes or signup data in a public endpoint. A passwordless, email-verified dashboard for referral statistics and restricted admin reporting are still required before the referral programme is promoted publicly. The dashboard must not display, recover or reissue referral links; the original confirmation email is the durable delivery channel. No rewards or priority tiers should be promised until their rules are formally approved.
