@@ -141,7 +141,7 @@ async function verifyReferralAccess(request,env,url){
   if(!owner)return json({message:"That code is invalid or expired."},400);
   const raw=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join("");
   const tokenHash=await hash(raw),expires=new Date(Date.now()+SESSION_TTL_MS).toISOString();
-  await env.WAITLIST_DB.prepare("INSERT INTO referral_access_sessions(email_hash,token_hash,created_at,expires_at) VALUES(?,?,?,?)").bind(emailHash,tokenHash,now,expires).run();
+  await env.WAITLIST_DB.prepare("INSERT INTO referral_access_sessions(signup_id,email_hash,token_hash,created_at,expires_at) VALUES(?,?,?,?,?)").bind(owner.id,emailHash,tokenHash,now,expires).run();
   return new Response(JSON.stringify({ok:true,message:"Email verified."}),{status:200,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","Set-Cookie":"kt_referral_session="+encodeURIComponent(raw)+"; Path=/api/referral-stats; HttpOnly; Secure; SameSite=Lax; Max-Age=900"}});
 }
 async function referralStats(request,env,url){
@@ -149,13 +149,10 @@ async function referralStats(request,env,url){
   const token=cookieValue(request,"kt_referral_session");
   if(!token)return json({message:"Please verify your email to continue."},401);
   const tokenHash=await hash(token),now=new Date().toISOString();
-  const session=await env.WAITLIST_DB.prepare("SELECT email_hash FROM referral_access_sessions WHERE token_hash=? AND expires_at>?").bind(tokenHash,now).first();
+  const session=await env.WAITLIST_DB.prepare("SELECT signup_id FROM referral_access_sessions WHERE token_hash=? AND expires_at>?").bind(tokenHash,now).first();
   if(!session)return json({message:"Your verification session has expired. Please verify your email again."},401);
-  const owner=await env.WAITLIST_DB.prepare("SELECT id,referral_code FROM waitlist_signups WHERE lower(hex(sha256(email)))=?").bind("").first().catch(()=>null);
-  const emailOwner=await env.WAITLIST_DB.prepare("SELECT id,referral_code FROM waitlist_signups WHERE lower(email) IN (SELECT lower(email) FROM waitlist_signups) AND status='active'").all();
-  const target=await env.WAITLIST_DB.prepare("SELECT id,referral_code FROM waitlist_signups WHERE email_hash=?").bind(session.email_hash).first().catch(()=>null);
-  const row=target||owner;
-  if(!row)return json({message:"Could not load referral statistics."},500);
+  const row=await env.WAITLIST_DB.prepare("SELECT id,referral_code FROM waitlist_signups WHERE id=? AND status='active'").bind(session.signup_id).first();
+  if(!row)return json({message:"Could not load referral statistics."},404);
   const [visits,referrals]=await Promise.all([
     env.WAITLIST_DB.prepare("SELECT COUNT(*) AS total FROM waitlist_referral_visits WHERE referral_code=?").bind(row.referral_code).first(),
     env.WAITLIST_DB.prepare("SELECT COUNT(*) AS total FROM waitlist_signups WHERE referred_by=? AND status='active'").bind(row.referral_code).first()
