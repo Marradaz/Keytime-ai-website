@@ -26,6 +26,10 @@
 .dashboard-stat span{font-size:11px;color:#858B95}
 .dashboard-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
 .dashboard-actions button{min-height:44px;cursor:pointer}
+.referral-link-row{display:flex;gap:10px;max-width:620px;margin-top:18px}
+.referral-link-row input{flex:1;min-width:0;min-height:48px;padding:0 12px;border:1px solid #858B95;border-radius:3px;background:#101318;color:#fff;font:inherit}
+.referral-link-row button{min-width:120px}
+@media(max-width:600px){.referral-link-row{flex-direction:column}.referral-link-row button{width:100%}}
 @media(max-width:600px){.dashboard-shell{padding:100px 6% 55px}.dashboard-card{padding:20px}.dashboard-stats{grid-template-columns:1fr}}
 
 .leaderboard-card{margin-top:28px;padding:26px;border:1px solid rgba(25,191,255,.38);background:linear-gradient(145deg,rgba(25,191,255,.09),rgba(25,191,255,.025));border-radius:5px}
@@ -55,13 +59,8 @@
 <div class="dashboard-wrap">
 <div class="section-label">KEYTIME AI / REFERRAL DASHBOARD</div>
 <h1>Your referral activity.</h1>
-<p>Verify the email address you used to join the waitlist to view your referral statistics. For security, this dashboard never displays or reissues your personal referral link.</p>
-<section class="leaderboard-card" aria-labelledby="leaderboard-title" aria-live="polite">
-<h2 id="leaderboard-title">The referral leaderboard</h2>
-<p class="leaderboard-intro">The race to the top 10 is on. Every successful referral moves you up the rankings.</p>
-<ol id="public-leaderboard" class="leaderboard-list"><li class="leaderboard-empty">Loading the latest rankings…</li></ol>
-<p class="leaderboard-footnote">Only successful new waitlist signups count. Names are partially masked to protect participants' privacy. The top 10 qualify for the announced pre-launch access opportunity.</p>
-</section>
+<p>Verify the email address you used to join the waitlist to view your referral statistics. Your personal referral link and sharing tools become available after you verify your waitlist email.</p>
+
 <section id="dashboard-access-card" class="dashboard-card" aria-labelledby="access-title">
 <h2 id="access-title">Email verification</h2>
 <p>We'll send a one-time verification code to your waitlist email address. The code expires after 10 minutes.</p>
@@ -77,7 +76,25 @@
 </form>
 <p id="dashboard-status" class="dashboard-status" role="status" aria-live="polite"></p>
 </section>
-<section id="dashboard-results" class="dashboard-card" hidden aria-live="polite">
+<section id="dashboard-results" class="dashboard-card" hidden aria-live="polite"><section class="dashboard-card" aria-labelledby="personal-link-title">
+<h2 id="personal-link-title">Your personal referral link</h2>
+<p>Share this link with friends and invite them to join the Keytime AI waitlist. Successful new signups through your link count towards your ranking.</p>
+<div class="referral-link-row"><input id="personal-referral-link" type="text" readonly aria-label="Your personal referral link"><button id="copy-personal-referral" class="button button-primary" type="button">Copy link</button></div>
+<div class="dashboard-actions referral-share-actions">
+<button id="share-referral-whatsapp" class="button button-quiet" type="button">WhatsApp</button>
+<button id="share-referral-facebook" class="button button-quiet" type="button">Facebook</button>
+<button id="share-referral-x" class="button button-quiet" type="button">X</button>
+<button id="share-referral-email" class="button button-quiet" type="button">Email</button>
+<button id="share-referral-native" class="button button-quiet" type="button">More sharing options</button>
+</div>
+<p class="dashboard-status" id="referral-share-status" role="status" aria-live="polite"></p>
+</section>
+<section class="leaderboard-card" aria-labelledby="leaderboard-title" aria-live="polite">
+<h2 id="leaderboard-title">The referral leaderboard</h2>
+<p class="leaderboard-intro">The race to the top 10 is on. Every successful referral moves you up the rankings.</p>
+<ol id="public-leaderboard" class="leaderboard-list"><li class="leaderboard-empty">Loading the latest rankings…</li></ol>
+<p class="leaderboard-footnote">Only successful new waitlist signups count. Names are partially masked to protect participants' privacy. The top 10 qualify for the announced pre-launch access opportunity.</p>
+</section>
 <h2>Your referral statistics</h2>
 <p>These figures show recorded referral-link visits and new active waitlist signups attributed to your code.</p>
 <div class="dashboard-stats">
