@@ -1,17 +1,19 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "keytime-ai-website",
+  "name": "key-time-ai-website",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
+  "keep_vars": true,
+  "secrets": {
+    "required": ["BREVO_API_KEY"]
+  },
   "vars": {
     "BREVO_SENDER_EMAIL": "hello@keytimeai.com"
   },
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
-    "run_worker_first": [
-      "/api/*"
-    ]
+    "run_worker_first": ["/api/*"]
   },
   "d1_databases": [
     {
