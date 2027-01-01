@@ -24,6 +24,9 @@
     }
   ],
   "previews": {
+    "vars": {
+      "BREVO_SENDER_EMAIL": "hello@keytimeai.com"
+    },
     "d1_databases": [
       {
         "binding": "WAITLIST_DB",
