@@ -1,3 +1,29 @@
+async function loadPublicLeaderboard(){
+  const list=document.getElementById("public-leaderboard");
+  if(!list)return;
+  try{
+    const response=await fetch("/api/referral-leaderboard",{credentials:"same-origin",cache:"no-store"});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.message||"Leaderboard unavailable.");
+    list.replaceChildren();
+    const entries=Array.isArray(data.leaderboard)?data.leaderboard:[];
+    if(!entries.length){
+      const empty=document.createElement("li");empty.className="leaderboard-empty";empty.textContent="The competition is just getting started. Be the first to earn a place on the leaderboard.";list.append(empty);return;
+    }
+    entries.forEach(entry=>{
+      const item=document.createElement("li");
+      const rank=Number(entry.rank)||0;
+      item.className="leaderboard-row"+(rank===1?" is-first":rank===2?" is-second":rank===3?" is-third":"");
+      const rankNode=document.createElement("span");rankNode.className="leaderboard-rank";rankNode.textContent="#"+rank;
+      const name=document.createElement("span");name.className="leaderboard-name";name.textContent=entry.displayName||"Waitlist member";
+      if(rank<=3){const badge=document.createElement("span");badge.className="leaderboard-title";badge.textContent=rank===1?"Champion":rank===2?"Runner-up":"3rd place";name.append(badge);}
+      const count=document.createElement("span");count.className="leaderboard-count";count.textContent=Number(entry.successfulReferrals||0).toLocaleString()+" successful "+(Number(entry.successfulReferrals)===1?"referral":"referrals");
+      item.append(rankNode,name,count);list.append(item);
+    });
+  }catch(error){
+    list.replaceChildren();const item=document.createElement("li");item.className="leaderboard-empty";item.textContent="We couldn't load the leaderboard right now. Please refresh to try again.";list.append(item);
+  }
+}
 const requestForm=document.getElementById("request-form");
 const verifyForm=document.getElementById("verify-form");
 const emailInput=document.getElementById("dashboard-email");
@@ -58,4 +84,4 @@ document.getElementById("dashboard-logout")?.addEventListener("click",async()=>{
   try{await postJson("/api/referral-access/logout",{});}catch(error){status.textContent=error.message;}
   results.hidden=true;document.getElementById("dashboard-access-card").hidden=false;requestForm.hidden=false;verifyForm.hidden=true;codeInput.value="";emailInput.value="";status.textContent="You have been signed out.";button.disabled=false;
 });
-loadExistingSession();
+loadPublicLeaderboard();\nloadExistingSession();
