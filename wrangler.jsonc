@@ -30,5 +30,13 @@
         "migrations_dir": "migrations"
       }
     ]
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true
+    }
   }
 }
