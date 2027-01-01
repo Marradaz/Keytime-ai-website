@@ -124,8 +124,7 @@ async function requestReferralAccess(request,env,url){
     const now=new Date();
     const expires=new Date(now.getTime()+OTP_TTL_MS).toISOString();
     await env.WAITLIST_DB.prepare("UPDATE referral_access_codes SET used_at=? WHERE email_hash=? AND used_at IS NULL").bind(now.toISOString(),emailHash).run();
-    const inserted=await env.WAITLIST_DB.prepare("INSERT INTO referral_access_codes(email_hash,otp_hash,ip_hash,created_at,expires_at,attempts) VALUES(?,?,?,?,?,0)").bind(emailHash,otpHash,ipHash,now.toISOString(),expires).run();
-    const recordId=inserted.meta?.last_row_id;
+    await env.WAITLIST_DB.prepare("INSERT INTO referral_access_codes(email_hash,otp_hash,ip_hash,created_at,expires_at,attempts) VALUES(?,?,?,?,?,0)").bind(emailHash,otpHash,ipHash,now.toISOString(),expires).run();
     const html="<div style='font-family:Arial,sans-serif;color:#101318'><h2>Keytime AI referral dashboard</h2><p>Use this one-time code to view your referral statistics:</p><p style='font-size:28px;font-weight:bold;letter-spacing:6px'>"+otp+"</p><p>This code expires in 10 minutes. If you did not request it, you can ignore this email.</p></div>";
     const sent=await sendBrevoMessage(env,email,"Your Keytime AI dashboard verification code",html,"Your Keytime AI verification code is "+otp+". It expires in 10 minutes.");
     if(!sent){
