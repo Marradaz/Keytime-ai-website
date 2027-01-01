@@ -5,6 +5,9 @@ export default { async fetch(request,env) {
   const url=new URL(request.url);
   if(url.pathname==="/api/waitlist") return request.method==="POST" ? handleWaitlist(request,env,url) : json({message:"Method not allowed."},405);
   if(url.pathname==="/api/referral-visit") return request.method==="POST" ? handleReferralVisit(request,env,url) : json({message:"Method not allowed."},405);
+  if(url.pathname==="/api/referral-access/request") return request.method==="POST" ? requestReferralAccess(request,env,url) : json({message:"Method not allowed."},405);
+  if(url.pathname==="/api/referral-access/verify") return request.method==="POST" ? verifyReferralAccess(request,env,url) : json({message:"Method not allowed."},405);
+  if(url.pathname==="/api/referral-stats") return request.method==="GET" ? referralStats(request,env,url) : json({message:"Method not allowed."},405);
   return env.ASSETS.fetch(request);
 }};
 function sameOrigin(request,url){const origin=request.headers.get("Origin");return !origin||url.origin===origin;}
@@ -36,7 +39,7 @@ async function handleWaitlist(request,env,url){
   try{
     await env.WAITLIST_DB.prepare("INSERT INTO waitlist_signups(email,created_at,status,referral_code,referred_by) VALUES(?,?,'active',?,?)").bind(email,now,code,referralCode||null).run();
   }catch{return json({message:"We couldn't save your request. Please try again."},500);}
-  const referralLink="https://keytimeai.com/?ref="+encodeURIComponent(code);
+  const referralLink=new URL("/?ref="+encodeURIComponent(code),url.origin).toString();
   const emailSent=await sendReferralEmail(env,email,referralLink,code);
   return json({message:emailSent?"You're on the list. Your referral link has also been sent to your email.":"You're on the list, but we couldn't send your referral email right now. Please keep the link shown below safe.",emailSent,referralCode:code,referralLink},201);
 }
@@ -77,4 +80,85 @@ async function sendReferralEmail(env,email,referralLink,code){
     if(!response.ok){const detail=(await response.text()).slice(0,300);console.error("Brevo referral email rejected:",response.status,detail);return false;}
     return true;
   }catch(error){console.error("Brevo referral email request failed:",String(error).slice(0,200));return false;}
+}
+
+
+const OTP_TTL_MS=10*60*1000;
+const SESSION_TTL_MS=15*60*1000;
+function cookieValue(request,name){
+  const raw=request.headers.get("Cookie")||"";
+  const item=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(name+"="));
+  return item?decodeURIComponent(item.slice(name.length+1)):"";
+}
+async function sendBrevoMessage(env,email,subject,html,textBody){
+  if(!env.BREVO_API_KEY||!env.BREVO_SENDER_EMAIL)return false;
+  try{
+    const response=await fetch("https://api.brevo.com/v3/smtp/email",{method:"POST",headers:{"accept":"application/json","api-key":env.BREVO_API_KEY,"content-type":"application/json"},body:JSON.stringify({sender:{name:"Keytime AI",email:env.BREVO_SENDER_EMAIL},to:[{email}],subject,htmlContent:html,textContent:textBody})});
+    if(!response.ok){console.error("Brevo message rejected:",response.status,(await response.text()).slice(0,200));return false;}
+    return true;
+  }catch(error){console.error("Brevo message request failed:",String(error).slice(0,160));return false;}
+}
+async function requestReferralAccess(request,env,url){
+  if(!sameOrigin(request,url))return json({message:"Request origin not allowed."},403);
+  if(!env.WAITLIST_DB)return json({message:"Referral dashboard is unavailable."},503);
+  let body;try{body=await request.json();}catch{return json({message:"Invalid request."},400);}
+  const email=typeof body?.email==="string"?body.email.trim().toLowerCase():"";
+  if(email.length>254||!EMAIL_RE.test(email))return json({message:"Enter a valid email address."},400);
+  const ip=request.headers.get("CF-Connecting-IP")||"unknown";
+  const ipHash=await hash(ip),emailHash=await hash(email);
+  const since=new Date(Date.now()-3600000).toISOString();
+  const limits=await env.WAITLIST_DB.prepare("SELECT COUNT(*) AS n FROM referral_access_codes WHERE (ip_hash=? OR email_hash=?) AND created_at>=?").bind(ipHash,emailHash,since).first();
+  if((limits?.n||0)>=5)return json({message:"Too many verification requests. Please try again later."},429);
+  const owner=await env.WAITLIST_DB.prepare("SELECT id FROM waitlist_signups WHERE email=? AND status='active'").bind(email).first();
+  if(owner){
+    const bytes=crypto.getRandomValues(new Uint8Array(4));
+    const otp=String(((bytes[0]<<24)|(bytes[1]<<16)|(bytes[2]<<8)|bytes[3])>>>0).slice(-6).padStart(6,"0");
+    const otpHash=await hash(email+":"+otp);
+    const now=new Date();
+    const expires=new Date(now.getTime()+OTP_TTL_MS).toISOString();
+    await env.WAITLIST_DB.prepare("UPDATE referral_access_codes SET used_at=? WHERE email_hash=? AND used_at IS NULL").bind(now.toISOString(),emailHash).run();
+    await env.WAITLIST_DB.prepare("INSERT INTO referral_access_codes(email_hash,otp_hash,ip_hash,created_at,expires_at,attempts) VALUES(?,?,?,?,?,0)").bind(emailHash,otpHash,ipHash,now.toISOString(),expires).run();
+    const html="<div style='font-family:Arial,sans-serif;color:#101318'><h2>Keytime AI referral dashboard</h2><p>Use this one-time code to view your referral statistics:</p><p style='font-size:28px;font-weight:bold;letter-spacing:6px'>"+otp+"</p><p>This code expires in 10 minutes. If you did not request it, you can ignore this email.</p></div>";
+    const sent=await sendBrevoMessage(env,email,"Your Keytime AI dashboard verification code",html,"Your Keytime AI verification code is "+otp+". It expires in 10 minutes.");
+    if(!sent)return json({message:"We couldn't send a verification email right now. Please try again later."},503);
+  }
+  return json({message:"If that email belongs to an active waitlist member, a verification code has been sent. Check your inbox."},200);
+}
+async function verifyReferralAccess(request,env,url){
+  if(!sameOrigin(request,url))return json({message:"Request origin not allowed."},403);
+  let body;try{body=await request.json();}catch{return json({message:"Invalid request."},400);}
+  const email=typeof body?.email==="string"?body.email.trim().toLowerCase():"";
+  const otp=typeof body?.code==="string"?body.code.trim():"";
+  if(!EMAIL_RE.test(email)||!/^[0-9]{6}$/.test(otp))return json({message:"Enter the six-digit code sent to your email."},400);
+  const emailHash=await hash(email),otpHash=await hash(email+":"+otp),now=new Date().toISOString();
+  const record=await env.WAITLIST_DB.prepare("SELECT id FROM referral_access_codes WHERE email_hash=? AND otp_hash=? AND used_at IS NULL AND expires_at>? AND attempts<5 ORDER BY id DESC LIMIT 1").bind(emailHash,otpHash,now).first();
+  if(!record){
+    await env.WAITLIST_DB.prepare("UPDATE referral_access_codes SET attempts=attempts+1 WHERE email_hash=? AND used_at IS NULL AND expires_at>?").bind(emailHash,now).run();
+    return json({message:"That code is invalid or expired. Request a new code and try again."},400);
+  }
+  await env.WAITLIST_DB.prepare("UPDATE referral_access_codes SET used_at=?,attempts=attempts+1 WHERE id=?").bind(now,record.id).run();
+  const owner=await env.WAITLIST_DB.prepare("SELECT id FROM waitlist_signups WHERE email=? AND status='active'").bind(email).first();
+  if(!owner)return json({message:"That code is invalid or expired."},400);
+  const raw=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join("");
+  const tokenHash=await hash(raw),expires=new Date(Date.now()+SESSION_TTL_MS).toISOString();
+  await env.WAITLIST_DB.prepare("INSERT INTO referral_access_sessions(email_hash,token_hash,created_at,expires_at) VALUES(?,?,?,?)").bind(emailHash,tokenHash,now,expires).run();
+  return new Response(JSON.stringify({ok:true,message:"Email verified."}),{status:200,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","Set-Cookie":"kt_referral_session="+encodeURIComponent(raw)+"; Path=/api/referral-stats; HttpOnly; Secure; SameSite=Lax; Max-Age=900"}});
+}
+async function referralStats(request,env,url){
+  if(!env.WAITLIST_DB)return json({message:"Referral dashboard is unavailable."},503);
+  const token=cookieValue(request,"kt_referral_session");
+  if(!token)return json({message:"Please verify your email to continue."},401);
+  const tokenHash=await hash(token),now=new Date().toISOString();
+  const session=await env.WAITLIST_DB.prepare("SELECT email_hash FROM referral_access_sessions WHERE token_hash=? AND expires_at>?").bind(tokenHash,now).first();
+  if(!session)return json({message:"Your verification session has expired. Please verify your email again."},401);
+  const owner=await env.WAITLIST_DB.prepare("SELECT id,referral_code FROM waitlist_signups WHERE lower(hex(sha256(email)))=?").bind("").first().catch(()=>null);
+  const emailOwner=await env.WAITLIST_DB.prepare("SELECT id,referral_code FROM waitlist_signups WHERE lower(email) IN (SELECT lower(email) FROM waitlist_signups) AND status='active'").all();
+  const target=await env.WAITLIST_DB.prepare("SELECT id,referral_code FROM waitlist_signups WHERE email_hash=?").bind(session.email_hash).first().catch(()=>null);
+  const row=target||owner;
+  if(!row)return json({message:"Could not load referral statistics."},500);
+  const [visits,referrals]=await Promise.all([
+    env.WAITLIST_DB.prepare("SELECT COUNT(*) AS total FROM waitlist_referral_visits WHERE referral_code=?").bind(row.referral_code).first(),
+    env.WAITLIST_DB.prepare("SELECT COUNT(*) AS total FROM waitlist_signups WHERE referred_by=? AND status='active'").bind(row.referral_code).first()
+  ]);
+  return json({visits:visits?.total||0,successfulReferrals:referrals?.total||0,conversionRate:(visits?.total||0)?Math.round((referrals?.total||0)/(visits.total)*10000)/100:0});
 }
